@@ -32,7 +32,7 @@ class AppColors {
   /// Coral ink for text on light surfaces. Keeps the warm absent hue but is
   /// dark enough to clear WCAG AA (>= 4.5:1) on [lightBg] and [lightCard],
   /// where [coral] only reaches 2.85:1.
-  static const Color coralInk = Color(0xFFB84720);
+  static const Color coralInk = Color(0xFFA83E1B);
 
   /// Destructive ink for light surfaces — 4.5:1+ on every light surface in the
   /// ladder, so "Delete" affordances stay legible where [coral] does not.
