@@ -279,47 +279,53 @@ class _MemberRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
-          ConvAvatar(
-            letter: member.displayName.isNotEmpty
-                ? member.displayName[0].toUpperCase()
-                : '?',
-            tone: tone,
-            size: 36,
+          // The initial is decoration; the name below carries the meaning, so
+          // keep it out of the row's spoken label (and out of contrast audits).
+          ExcludeSemantics(
+            child: ConvAvatar(
+              letter: member.displayName.isNotEmpty
+                  ? member.displayName[0].toUpperCase()
+                  : '?',
+              tone: tone,
+              size: 36,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  member.displayName,
-                  style: AppTypography.geist(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: c.ink,
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    member.displayName,
+                    style: AppTypography.geist(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: c.ink,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  member.isVisitor
-                      ? 'Visitor'
-                      : isPresent
-                          ? 'Marked present'
-                          : 'Marked absent',
-                  style: AppTypography.geist(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: isPresent
-                        ? c.present
-                        : (member.isVisitor ? c.ink3 : c.absentInk),
+                  const SizedBox(height: 2),
+                  Text(
+                    member.isVisitor
+                        ? 'Visitor'
+                        : isPresent
+                            ? 'Marked present'
+                            : 'Marked absent',
+                    style: AppTypography.geist(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: isPresent
+                          ? c.present
+                          : (member.isVisitor ? c.ink3 : c.absentInk),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
