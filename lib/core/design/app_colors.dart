@@ -29,6 +29,11 @@ class AppColors {
   static const Color coral = Color(0xFFE5754D);
   static const Color coralWash = Color(0xFFF4E2D7);
 
+  /// Coral ink for text on light surfaces. Keeps the warm absent hue but is
+  /// dark enough to clear WCAG AA (>= 4.5:1) on [lightBg] and [lightCard],
+  /// where [coral] only reaches 2.85:1.
+  static const Color coralInk = Color(0xFFB84720);
+
   /// Destructive ink for light surfaces — 4.5:1+ on every light surface in the
   /// ladder, so "Delete" affordances stay legible where [coral] does not.
   static const Color lightDanger = Color(0xFFBA1A1A);
@@ -170,6 +175,7 @@ class ConvocationColors extends ThemeExtension<ConvocationColors> {
     required this.onPrimary,
     required this.present,
     required this.absent,
+    required this.absentInk,
     required this.danger,
     required this.clayDeep,
   });
@@ -188,6 +194,12 @@ class ConvocationColors extends ThemeExtension<ConvocationColors> {
   final Color onPrimary;
   final Color present;
   final Color absent;
+
+  /// Readable "absent" ink for body-size text and section-label bars. [absent]
+  /// is the accent (stamps, avatars, numerals); this is the same hue darkened
+  /// for light surfaces so it clears WCAG AA and never borrows [danger], which
+  /// is reserved for destructive actions.
+  final Color absentInk;
   final Color danger;
   final Color clayDeep;
 
@@ -206,6 +218,7 @@ class ConvocationColors extends ThemeExtension<ConvocationColors> {
     onPrimary: AppColors.onPrimary,
     present: AppColors.primary,
     absent: AppColors.coral,
+    absentInk: AppColors.coralInk,
     danger: AppColors.lightDanger,
     clayDeep: AppColors.clayDeep,
   );
@@ -225,6 +238,7 @@ class ConvocationColors extends ThemeExtension<ConvocationColors> {
     onPrimary: AppColors.darkOnPrimary,
     present: AppColors.darkPresent,
     absent: AppColors.darkAbsent,
+    absentInk: AppColors.darkAbsent,
     danger: AppColors.darkDanger,
     clayDeep: AppColors.clay,
   );
@@ -245,6 +259,7 @@ class ConvocationColors extends ThemeExtension<ConvocationColors> {
     Color? onPrimary,
     Color? present,
     Color? absent,
+    Color? absentInk,
     Color? danger,
     Color? clayDeep,
   }) =>
@@ -263,6 +278,7 @@ class ConvocationColors extends ThemeExtension<ConvocationColors> {
         onPrimary: onPrimary ?? this.onPrimary,
         present: present ?? this.present,
         absent: absent ?? this.absent,
+        absentInk: absentInk ?? this.absentInk,
         danger: danger ?? this.danger,
         clayDeep: clayDeep ?? this.clayDeep,
       );
@@ -285,6 +301,7 @@ class ConvocationColors extends ThemeExtension<ConvocationColors> {
       onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       present: Color.lerp(present, other.present, t)!,
       absent: Color.lerp(absent, other.absent, t)!,
+      absentInk: Color.lerp(absentInk, other.absentInk, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       clayDeep: Color.lerp(clayDeep, other.clayDeep, t)!,
     );

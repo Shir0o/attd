@@ -653,6 +653,31 @@ void main() {
       expect(find.text('Historical Accuracy'), findsNothing);
     });
 
+    testWidgets('rename info dialog title fits a narrow large-text viewport',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(host(attendance: mockAttendanceRepo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.info_outline));
+      await tester.pumpAndSettle();
+
+      final title = find.text('Historical Accuracy');
+      expect(title, findsOneWidget);
+      // The title wraps inside the row instead of overflowing past the icon.
+      expect(tester.takeException(), isNull);
+      final titleBox = tester.getRect(title);
+      final iconBox = tester.getRect(find.byIcon(Icons.history));
+      expect(titleBox.left, greaterThan(iconBox.right));
+      expect(titleBox.right, lessThanOrEqualTo(320));
+    });
+
     testWidgets('all-members page offers Merge duplicates, opening the cleanup sheet',
         (tester) async {
       SharedPreferences.setMockInitialValues({});

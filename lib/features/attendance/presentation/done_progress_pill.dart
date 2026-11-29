@@ -86,48 +86,51 @@ class _DoneProgressPillState extends State<DoneProgressPill>
     final fraction = widget.complete ? 1.0 : widget.progress.clamp(0.0, 1.0);
     final wash = Color.alphaBlend(c.primary.withValues(alpha: 0.14), c.card);
 
-    final pill = Material(
-      color: wash,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ConvProgressFill(
-              key: const Key('doneProgressFill'),
-              fraction: fraction,
-              color: c.primary,
-              disableAnimations: widget.disableAnimations,
+    final pill = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Material(
+        color: wash,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ConvProgressFill(
+                key: const Key('doneProgressFill'),
+                fraction: fraction,
+                color: c.primary,
+                disableAnimations: widget.disableAnimations,
+              ),
             ),
-          ),
-          // The label colour flips where the fill passes under it: an
-          // on-primary copy to the left of the fill's edge, ink to the right.
-          if (filled)
-            _label(c.onPrimary)
-          else
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: fraction),
-              duration: motion ? AppMotion.houseDuration : Duration.zero,
-              curve: AppMotion.houseCurve,
-              builder: (context, f, _) => f >= 1
-                  ? _label(c.onPrimary)
-                  : ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (bounds) => LinearGradient(
-                        colors: [c.onPrimary, c.onPrimary, c.ink, c.ink],
-                        stops: [0, f, f, 1],
-                      ).createShader(bounds),
-                      // Any opaque colour: srcIn keeps only the glyph shapes.
-                      child: _label(c.ink),
-                    ),
+            // The label colour flips where the fill passes under it: an
+            // on-primary copy to the left of the fill's edge, ink to the right.
+            if (filled)
+              _label(c.onPrimary)
+            else
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: fraction),
+                duration: motion ? AppMotion.houseDuration : Duration.zero,
+                curve: AppMotion.houseCurve,
+                builder: (context, f, _) => f >= 1
+                    ? _label(c.onPrimary)
+                    : ShaderMask(
+                        blendMode: BlendMode.srcIn,
+                        shaderCallback: (bounds) => LinearGradient(
+                          colors: [c.onPrimary, c.onPrimary, c.ink, c.ink],
+                          stops: [0, f, f, 1],
+                        ).createShader(bounds),
+                        // Any opaque colour: srcIn keeps only the glyph shapes.
+                        child: _label(c.ink),
+                      ),
+              ),
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: widget.onPressed),
+              ),
             ),
-          Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(onTap: widget.onPressed),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 

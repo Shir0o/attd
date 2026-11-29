@@ -14,10 +14,10 @@ enum ConvTone { neutral, present, absent }
 
 extension on ConvTone {
   Color foreground(ConvocationColors c) => switch (this) {
-    ConvTone.present => c.present,
-    ConvTone.absent => c.absent,
-    ConvTone.neutral => c.ink2,
-  };
+        ConvTone.present => c.present,
+        ConvTone.absent => c.absent,
+        ConvTone.neutral => c.ink2,
+      };
 
   Color soft(ConvocationColors c) {
     final fg = foreground(c);
@@ -52,13 +52,13 @@ class ConvAvatar extends StatelessWidget {
     };
     final bg = switch (tone) {
       ConvTone.present => Color.alphaBlend(
-        c.present.withValues(alpha: 0.18),
-        c.card,
-      ),
+          c.present.withValues(alpha: 0.18),
+          c.card,
+        ),
       ConvTone.absent => Color.alphaBlend(
-        c.absent.withValues(alpha: 0.18),
-        c.card,
-      ),
+          c.absent.withValues(alpha: 0.18),
+          c.card,
+        ),
       ConvTone.neutral => c.cardSoft,
     };
     return Container(
@@ -109,13 +109,13 @@ class ConvPill extends StatelessWidget {
     final fg = isOn
         ? c.onPrimary
         : ghost
-        ? c.ink2
-        : c.ink;
+            ? c.ink2
+            : c.ink;
     final bg = isOn
         ? c.primary
         : ghost
-        ? Colors.transparent
-        : c.cardSoft;
+            ? Colors.transparent
+            : c.cardSoft;
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -243,9 +243,8 @@ class ConvDayChip extends StatelessWidget {
     }
     // Keep the small visual chip but expose a >=48px hit area so it meets the
     // Android minimum tap target.
-    final target = size < kMinInteractiveDimension
-        ? kMinInteractiveDimension
-        : size;
+    final target =
+        size < kMinInteractiveDimension ? kMinInteractiveDimension : size;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -288,9 +287,7 @@ class ConvToggle extends StatelessWidget {
             AnimatedAlign(
               duration: const Duration(milliseconds: 200),
               curve: AppMotion.houseCurve,
-              alignment: value
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft,
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 child: Container(
@@ -373,7 +370,8 @@ class ConvSectionLabel extends StatelessWidget {
     final c = context.conv;
     final color = switch (tone) {
       ConvTone.present => c.present,
-      ConvTone.absent => c.absent,
+      // Absent is not destructive: use the readable coral ink, not danger.
+      ConvTone.absent => c.absentInk,
       ConvTone.neutral => c.ink3,
     };
     return Padding(
@@ -779,16 +777,16 @@ class _ConvPressableState extends State<ConvPressable>
   }
 
   void _down(PointerDownEvent _) => _scale.animateTo(
-    widget.preset.pressedScale,
-    duration: widget.preset.pressDuration,
-    curve: Curves.easeOut,
-  );
+        widget.preset.pressedScale,
+        duration: widget.preset.pressDuration,
+        curve: Curves.easeOut,
+      );
 
   void _release([PointerEvent? _]) => _scale.animateTo(
-    1,
-    duration: widget.preset.releaseDuration,
-    curve: _spring,
-  );
+        1,
+        duration: widget.preset.releaseDuration,
+        curve: _spring,
+      );
 
   double _pressedAmount() =>
       ((1 - _scale.value) / (1 - widget.preset.pressedScale)).clamp(0.0, 1.0);

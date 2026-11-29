@@ -1,3 +1,4 @@
+import 'package:attendance_tracker/core/design/app_colors.dart';
 import 'package:attendance_tracker/core/design/app_motion.dart';
 import 'package:attendance_tracker/core/design/app_shadows.dart';
 import 'package:attendance_tracker/core/design/app_theme.dart';
@@ -5,6 +6,15 @@ import 'package:attendance_tracker/core/design/widgets/conv_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+/// WCAG 2.1 relative-luminance contrast ratio between two opaque colours.
+double _contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final lighter = la > lb ? la : lb;
+  final darker = la > lb ? lb : la;
+  return (lighter + 0.05) / (darker + 0.05);
+}
 
 void main() {
   setUpAll(() {
@@ -156,6 +166,25 @@ void main() {
     expect(find.text('OTHER'), findsOneWidget);
   });
 
+  testWidgets(
+      'ConvSectionLabel absent tone uses readable coral ink, not danger',
+      (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const ConvSectionLabel(label: 'Marked Absent', tone: ConvTone.absent),
+      ),
+    );
+
+    final text = tester.widget<Text>(find.text('MARKED ABSENT'));
+    final color = text.style!.color!;
+    expect(color, ConvocationColors.light.absentInk);
+    expect(color, isNot(ConvocationColors.light.danger));
+    expect(
+      _contrastRatio(color, AppColors.lightBg),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
   for (final scale in [1.3, 2.0]) {
     testWidgets('ConvSectionLabel wraps without overflow at ${scale}x text',
         (tester) async {
@@ -274,7 +303,8 @@ void main() {
     expect(text.overflow, TextOverflow.ellipsis);
   });
 
-  testWidgets('ConvEyebrow forwards maxLines, softWrap and overflow overrides', (
+  testWidgets('ConvEyebrow forwards maxLines, softWrap and overflow overrides',
+      (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -349,10 +379,7 @@ void main() {
         matching: find.byType(Transform),
       );
       if (transforms.evaluate().isEmpty) return null;
-      return tester
-          .widget<Transform>(transforms.first)
-          .transform
-          .entry(0, 0);
+      return tester.widget<Transform>(transforms.first).transform.entry(0, 0);
     }
 
     Widget pressable({
@@ -360,24 +387,25 @@ void main() {
       ConvPressPreset preset = ConvPressPreset.pressIn,
       bool disableAnimations = false,
       bool systemDisable = false,
-    }) => MediaQuery(
-      data: MediaQueryData(disableAnimations: systemDisable),
-      child: wrap(
-        Center(
-          child: ConvPressable(
-            preset: preset,
-            disableAnimations: disableAnimations,
-            child: Material(
-              child: InkWell(
-                key: const Key('target'),
-                onTap: onTap,
-                child: const SizedBox(width: 120, height: 48),
+    }) =>
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: systemDisable),
+          child: wrap(
+            Center(
+              child: ConvPressable(
+                preset: preset,
+                disableAnimations: disableAnimations,
+                child: Material(
+                  child: InkWell(
+                    key: const Key('target'),
+                    onTap: onTap,
+                    child: const SizedBox(width: 120, height: 48),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
-    );
+        );
 
     testWidgets('pressIn dips to 0.97 while held and returns to 1', (
       tester,
@@ -563,7 +591,8 @@ void main() {
     ) async {
       final label = find.byKey(const ValueKey('fab_pill_shuttle_label'));
       await tester.pumpWidget(
-        wrap(Center(child: SizedBox(width: 56, height: 56, child: shuttleAt(0)))),
+        wrap(Center(
+            child: SizedBox(width: 56, height: 56, child: shuttleAt(0)))),
       );
       expect(opacityOf(tester, find.byIcon(Icons.add)), 1);
       expect(opacityOf(tester, label), 0);
@@ -582,7 +611,8 @@ void main() {
     ) async {
       final label = find.byKey(const ValueKey('fab_pill_shuttle_label'));
       await tester.pumpWidget(
-        wrap(Center(child: SizedBox(width: 120, height: 56, child: shuttleAt(0.4)))),
+        wrap(Center(
+            child: SizedBox(width: 120, height: 56, child: shuttleAt(0.4)))),
       );
       expect(opacityOf(tester, find.byIcon(Icons.add)), 0);
       expect(opacityOf(tester, label), 0);
@@ -593,7 +623,8 @@ void main() {
     ) async {
       final label = find.byKey(const ValueKey('fab_pill_shuttle_label'));
       await tester.pumpWidget(
-        wrap(Center(child: SizedBox(width: 56, height: 56, child: shuttleAt(0.6)))),
+        wrap(Center(
+            child: SizedBox(width: 56, height: 56, child: shuttleAt(0.6)))),
       );
       final text = tester.widget<Text>(label);
       expect(text.softWrap, isFalse);

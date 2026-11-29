@@ -88,4 +88,24 @@ void main() {
     await tester.tap(find.byKey(const Key('pill')));
     expect(taps, 1);
   });
+
+  testWidgets('keeps a 48 dp tap target while partially filled',
+      (tester) async {
+    await tester.pumpWidget(_host(0.4));
+    final size = tester.getSize(find.byKey(const Key('pill')));
+    expect(size.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('a full fill without completion still flips the label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(0));
+    await tester.pumpWidget(_host(1, complete: false));
+    await tester.pumpAndSettle();
+
+    // Once the fill covers the pill the label is drawn on-primary, so the
+    // gradient mask that splits ink from on-primary is gone.
+    expect(find.byType(ShaderMask), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
+  });
 }

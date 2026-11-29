@@ -314,7 +314,7 @@ class _MemberRow extends StatelessWidget {
                     fontWeight: FontWeight.w400,
                     color: isPresent
                         ? c.present
-                        : (member.isVisitor ? c.ink3 : c.absent),
+                        : (member.isVisitor ? c.ink3 : c.absentInk),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

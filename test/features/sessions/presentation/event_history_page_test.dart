@@ -620,7 +620,12 @@ void _registerUncoveredPathTests() {
       await tester.pumpAndSettle();
 
       expect(find.text('History Event History'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.arrow_back));
+      final back = find.widgetWithIcon(IconButton, Icons.arrow_back);
+      expect(back, findsOneWidget);
+      // The app bar's own leading button keeps the full 48 dp target (the
+      // extra 8 dp padding wrapper was removed).
+      expect(tester.getSize(back).height, greaterThanOrEqualTo(48));
+      await tester.tap(back);
       await tester.pumpAndSettle();
       expect(find.text('Open'), findsOneWidget);
     });

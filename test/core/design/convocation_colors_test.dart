@@ -14,6 +14,31 @@ void main() {
       expect(light.absent, AppColors.coral);
     });
 
+    test('absentInk is the readable coral ink, independent of danger', () {
+      expect(ConvocationColors.light.absentInk, AppColors.coralInk);
+      expect(ConvocationColors.dark.absentInk, AppColors.darkAbsent);
+      expect(ConvocationColors.light.absentInk, isNot(AppColors.lightDanger));
+      expect(ConvocationColors.light.absentInk, isNot(AppColors.coral));
+    });
+
+    test('coralInk clears WCAG AA 4.5:1 on the light surface ladder', () {
+      double contrastRatio(Color a, Color b) {
+        final la = a.computeLuminance();
+        final lb = b.computeLuminance();
+        final lighter = la > lb ? la : lb;
+        final darker = la > lb ? lb : la;
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      // The surfaces where absent labels actually sit: the page and the card.
+      for (final surface in [AppColors.lightBg, AppColors.lightCard]) {
+        expect(
+          contrastRatio(AppColors.coralInk, surface),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    });
+
     test('copyWith overrides only the supplied roles', () {
       final override = ConvocationColors.light.copyWith(
         bg: const Color(0xFFAABBCC),
@@ -24,6 +49,14 @@ void main() {
       expect(override.ink, const Color(0xFF112233));
       expect(override.present, ConvocationColors.light.present);
       expect(override.cardSoft, ConvocationColors.light.cardSoft);
+      expect(override.absentInk, ConvocationColors.light.absentInk);
+    });
+
+    test('copyWith can override absentInk', () {
+      final override =
+          ConvocationColors.light.copyWith(absentInk: const Color(0xFF102030));
+      expect(override.absentInk, const Color(0xFF102030));
+      expect(override.absent, ConvocationColors.light.absent);
     });
 
     test('lerp interpolates between two ConvocationColors', () {
@@ -31,6 +64,8 @@ void main() {
       expect(mid, isA<ConvocationColors>());
       expect(mid.bg, isNot(ConvocationColors.light.bg));
       expect(mid.bg, isNot(ConvocationColors.dark.bg));
+      expect(mid.absentInk, isNot(ConvocationColors.light.absentInk));
+      expect(mid.absentInk, isNot(ConvocationColors.dark.absentInk));
     });
 
     test('lerp falls back to self when other is null', () {

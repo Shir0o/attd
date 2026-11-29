@@ -285,6 +285,68 @@ void main() {
     themeController = ThemeController(prefs);
   });
 
+  Future<void> pumpSettingsAt(
+    WidgetTester tester, {
+    required Size size,
+    required double textScale,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(_settingsPage(themeController: themeController));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Theme Mode shares one row with its dropdown at 390x844 @ 1.0x',
+      (tester) async {
+    await pumpSettingsAt(tester, size: const Size(390, 844), textScale: 1.0);
+
+    final label = find.text('Theme Mode');
+    final dropdown = find.byType(DropdownButton<ThemeMode>);
+    expect(label, findsOneWidget);
+    expect(dropdown, findsOneWidget);
+
+    final labelBox = tester.getRect(label);
+    final dropdownBox = tester.getRect(dropdown);
+
+    // One line, beside the control: the title keeps its full text width and
+    // the dropdown stays on the same horizontal band.
+    expect(labelBox.height, lessThan(30));
+    expect(labelBox.width, greaterThan(labelBox.height));
+    expect((labelBox.center.dy - dropdownBox.center.dy).abs(), lessThan(4));
+
+    // The dropdown is still a 48 dp tap target.
+    expect(dropdownBox.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('Theme Mode does not wrap one letter per line at 320x568 @ 1.6x',
+      (tester) async {
+    await pumpSettingsAt(tester, size: const Size(320, 568), textScale: 1.6);
+
+    final label = find.text('Theme Mode');
+    expect(label, findsOneWidget);
+    final labelBox = tester.getRect(label);
+
+    // One readable line instead of 'T/h/e/m/e/M/o/d/e': at 1.6x a line is
+    // ~34 dp tall, while a vertical letter stack would be > 200 dp tall.
+    expect(labelBox.height, lessThan(40));
+    expect(labelBox.width, greaterThan(100));
+
+    // The dropdown is intact and keeps its tap target, now beneath the title
+    // so neither it nor the title is squeezed.
+    final dropdown = find.byType(DropdownButton<ThemeMode>);
+    expect(dropdown, findsOneWidget);
+    final dropdownBox = tester.getRect(dropdown);
+    expect(dropdownBox.height, greaterThanOrEqualTo(48));
+    expect(dropdownBox.top, greaterThanOrEqualTo(labelBox.bottom));
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('SettingsPage shows skeleton loader while loading',
       (tester) async {
     final driveService = FakeDriveService();
