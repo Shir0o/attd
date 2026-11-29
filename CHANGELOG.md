@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.2](https://github.com/Shir0o/attd/compare/v1.22.1...v1.22.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ui:** fix narrow settings row, coral absentInk, and UI/UX audit ([#350](https://github.com/Shir0o/attd/issues/350)) ([6ec9cce](https://github.com/Shir0o/attd/commit/6ec9cce0a840bd93bf196c3944106e0d83d98b97))
+
 ## [1.22.1](https://github.com/Shir0o/attd/compare/v1.22.0...v1.22.1) (2026-11-21)
 
 
