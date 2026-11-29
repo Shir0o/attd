@@ -71,6 +71,12 @@ class _AuditConfig {
   final double textScale;
 }
 
+/// Audit at a realistic phone density. At 1.0x a 13–14 px Geist glyph has
+/// sub-pixel strokes that [textContrastGuideline] samples as anti-aliased
+/// blends (measured 1.9:1 instead of 7.8:1), so contrast is checked the way a
+/// real device rasterises it.
+const double _auditDevicePixelRatio = 2.0;
+
 const _matrixConfigs = <_AuditConfig>[
   _AuditConfig(
     id: 'phone_light',
@@ -122,8 +128,9 @@ void main() {
     double textScale = 1.0,
     bool onboardingCompleted = true,
   }) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1.0;
+    // Logical size stays [size]; only the physical raster is denser.
+    tester.view.physicalSize = size * _auditDevicePixelRatio;
+    tester.view.devicePixelRatio = _auditDevicePixelRatio;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(() {
       tester.view.resetPhysicalSize();
