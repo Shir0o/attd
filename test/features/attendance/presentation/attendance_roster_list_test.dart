@@ -140,6 +140,20 @@ void main() {
     },
   );
 
+  testWidgets('Marked absent uses the coral absent ink, never danger',
+      (tester) async {
+    await pumpRoster(
+      tester,
+      session: sessionWith(members: [alice]),
+      members: [alice],
+      toggleLog: <ToggleCall>[],
+    );
+
+    final label = tester.widget<Text>(find.text('Marked absent'));
+    expect(label.style?.color, ConvocationColors.light.absentInk);
+    expect(label.style?.color, isNot(ConvocationColors.light.danger));
+  });
+
   testWidgets('rows carry no late affordance or late label', (tester) async {
     final now = DateTime(2025, 1, 1);
     final session = Session(

@@ -519,44 +519,50 @@ class _AttendanceDeckPageState extends State<AttendanceDeckPage> {
                   children: [
                     Text(
                       _currentSession.title,
-                      style: AppTypography.eyebrow(color: c.ink3),
+                      style: AppTypography.geist(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.ink2,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 3),
                     DefaultTextStyle(
-                      style: AppTypography.geist(fontSize: 12, color: c.ink3),
+                      style: AppTypography.geist(fontSize: 13, color: c.ink2),
                       // Scales down rather than overflows between the close button and the
                       // Done pill at large text.
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConvRollingNumber(
-                              key: const Key('headerTallyPresent'),
-                              value: present,
-                              disableAnimations: widget.disableAnimations,
-                              style: AppTypography.geist(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: c.present,
+                        child: MergeSemantics(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ConvRollingNumber(
+                                key: const Key('headerTallyPresent'),
+                                value: present,
+                                disableAnimations: widget.disableAnimations,
+                                style: AppTypography.geist(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.present,
+                                ),
                               ),
-                            ),
-                            const Text(' · '),
-                            ConvRollingNumber(
-                              key: const Key('headerTallyTail'),
-                              value: left,
-                              suffix: ' left',
-                              disableAnimations: widget.disableAnimations,
-                              style: AppTypography.geist(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: c.ink3,
+                              const Text(' · '),
+                              ConvRollingNumber(
+                                key: const Key('headerTallyTail'),
+                                value: left,
+                                suffix: ' left',
+                                disableAnimations: widget.disableAnimations,
+                                style: AppTypography.geist(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: c.ink2,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -230,7 +230,7 @@ class _CheckOnReportPageState extends State<CheckOnReportPage> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
             'Always current. The same rules apply to every event.',
-            style: TextStyle(fontSize: 13, color: c.ink2),
+            style: AppTypography.geist(fontSize: 14, color: c.ink2),
           ),
         ),
       ],
@@ -326,9 +326,9 @@ class _FilterChip extends StatelessWidget {
               ),
               child: Text(
                 label,
-                style: TextStyle(
+                style: AppTypography.geist(
                   fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: selected ? c.onPrimary : c.ink2,
                 ),
               ),

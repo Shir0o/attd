@@ -237,7 +237,7 @@ class _MembersPageState extends State<MembersPage> {
           children: [
             Icon(Icons.history, color: Colors.blue),
             SizedBox(width: 12),
-            Text('Historical Accuracy'),
+            Expanded(child: Text('Historical Accuracy')),
           ],
         ),
         content: const Text(

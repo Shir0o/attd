@@ -165,12 +165,9 @@ class _EventHistoryPageState extends State<EventHistoryPage> {
       appBar: AppBar(
         backgroundColor: colorScheme.surface,
         scrolledUnderElevation: 0,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: IconButton(
-            icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: colorScheme.onSurface),
+          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           '${widget.event.title.trim()} History',

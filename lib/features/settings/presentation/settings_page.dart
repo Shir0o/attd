@@ -1455,44 +1455,79 @@ class _SettingRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool showChevron;
 
+  /// Card width (at 1x text) that leaves room for the title to sit beside a
+  /// wide trailing control such as the theme dropdown's "System Default".
+  /// Narrower cards — a 320 dp phone, or a larger text scale — move the
+  /// control under the title so the title keeps a readable line instead of
+  /// being squeezed to one letter per line.
+  static const double _inlineRowWidth = 300;
+
   @override
   Widget build(BuildContext context) {
     final c = context.conv;
+    final control = trailing;
+    final chevron = control == null && showChevron
+        ? Icon(Icons.chevron_right, color: c.ink3, size: 22)
+        : null;
+
+    final titles = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: AppTypography.geist(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: c.ink,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle!,
+            style: AppTypography.geist(fontSize: 12, color: c.ink3),
+          ),
+        ],
+      ],
+    );
+
     return ConvCardSoft(
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          _SettingLeadingIcon(icon),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Nonlinear scaling: ask the scaler for the 14 px step we care about.
+          final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+
+          if (control == null ||
+              constraints.maxWidth >= _inlineRowWidth * textScale) {
+            return Row(
               children: [
-                Text(
-                  title,
-                  style: AppTypography.geist(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: c.ink,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    style: AppTypography.geist(fontSize: 12, color: c.ink3),
-                  ),
-                ],
+                _SettingLeadingIcon(icon),
+                const SizedBox(width: 14),
+                Expanded(child: titles),
+                if (control != null) control,
+                if (chevron != null) chevron,
               ],
-            ),
-          ),
-          if (trailing != null)
-            trailing!
-          else if (showChevron)
-            Icon(Icons.chevron_right, color: c.ink3, size: 22),
-        ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  _SettingLeadingIcon(icon),
+                  const SizedBox(width: 14),
+                  Expanded(child: titles),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerRight, child: control),
+            ],
+          );
+        },
       ),
     );
   }

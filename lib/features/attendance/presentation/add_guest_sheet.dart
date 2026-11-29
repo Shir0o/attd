@@ -306,7 +306,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
                         ? 'Either way, they are marked here.'
                         : 'Either way, $firstName is marked here.',
                 textAlign: TextAlign.center,
-                style: AppTypography.geist(fontSize: 12, color: c.ink3),
+                style: AppTypography.geist(fontSize: 14, color: c.ink2),
               ),
             ],
           ),
