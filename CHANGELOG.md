@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.3](https://github.com/Shir0o/attd/compare/v1.22.2...v1.22.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* **ui:** prevent add-member pill clipping at large text scales ([#354](https://github.com/Shir0o/attd/issues/354)) ([e1ce214](https://github.com/Shir0o/attd/commit/e1ce21491fd50ae15134c93e10572336a4e6fcb8))
+
 ## [1.22.2](https://github.com/Shir0o/attd/compare/v1.22.1...v1.22.2) (2026-11-29)
 
 
