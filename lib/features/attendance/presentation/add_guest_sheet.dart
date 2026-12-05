@@ -270,9 +270,14 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
                   ),
                 )
               else
-                Row(
-                  children: [
-                    Expanded(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Narrow sheets or large text would clip two side-by-side
+                    // labels, so stack the pills instead of squeezing them.
+                    final stack = constraints.maxWidth < 300 ||
+                        MediaQuery.textScalerOf(context).scale(15) >= 20;
+
+                    final roster = KeyedSubtree(
                       key: _rosterPill,
                       child: _SubmitPill(
                         key: const Key('addSheetAddToRoster'),
@@ -281,18 +286,39 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
                         disableAnimations: widget.disableAnimations,
                         onTap: () => _addNew(asGuest: false),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
+                    );
+                    final guest = KeyedSubtree(
                       key: _guestPill,
                       child: _SubmitPill(
                         key: const Key('addSheetMarkGuest'),
                         label: 'Mark as guest',
                         filled: false,
+                        disableAnimations: widget.disableAnimations,
                         onTap: () => _addNew(asGuest: true),
                       ),
-                    ),
-                  ],
+                    );
+
+                    if (stack) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          roster,
+                          const SizedBox(height: 8),
+                          guest,
+                        ],
+                      );
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: roster),
+                          const SizedBox(width: 8),
+                          Expanded(child: guest),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               const SizedBox(height: 8),
               Text(
@@ -415,15 +441,19 @@ class _SubmitPill extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
-        child: SizedBox(
-          height: 52,
-          child: Center(
-            child: Text(
-              label,
-              style: AppTypography.geist(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: filled ? c.onPrimary : c.primary,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Center(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: AppTypography.geist(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: filled ? c.onPrimary : c.primary,
+                ),
               ),
             ),
           ),
