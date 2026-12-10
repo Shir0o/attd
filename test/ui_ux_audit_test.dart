@@ -410,6 +410,14 @@ void main() {
     expect(find.text('Historical Accuracy'), findsOneWidget);
     await expectUsable(tester, reason: '$goldenPrefix historical dialog');
     await maybeExpectGolden(tester, '${goldenPrefix}_historical_dialog');
+    await expectLater(
+      tester.ensureVisible(
+        find.textContaining('This ensures your history shows exactly what'),
+      ),
+      completes,
+      reason: '$goldenPrefix historical dialog copy scrolls into view',
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
     await popRoute(tester);

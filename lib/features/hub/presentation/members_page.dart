@@ -233,11 +233,13 @@ class _MembersPageState extends State<MembersPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Row(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        title: Row(
           children: [
-            Icon(Icons.history, color: Colors.blue),
-            SizedBox(width: 12),
-            Expanded(child: Text('Historical Accuracy')),
+            Icon(Icons.history, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Historical Accuracy')),
           ],
         ),
         content: const Text(
