@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.4](https://github.com/Shir0o/attd/compare/v1.22.3...v1.22.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ui:** make historical accuracy dialog scrollable and themed ([#357](https://github.com/Shir0o/attd/issues/357)) ([c28b9a3](https://github.com/Shir0o/attd/commit/c28b9a3f83529d577bfcedbd114978b1a0e65bac))
+
 ## [1.22.3](https://github.com/Shir0o/attd/compare/v1.22.2...v1.22.3) (2026-12-05)
 
 
