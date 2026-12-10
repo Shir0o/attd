@@ -678,6 +678,69 @@ void main() {
       expect(titleBox.right, lessThanOrEqualTo(320));
     });
 
+    testWidgets('Historical Accuracy dialog scrolls its full copy into view '
+        'and dismisses at 320x568 with 1.6x text', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(host(attendance: mockAttendanceRepo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.info_outline));
+      await tester.pumpAndSettle();
+
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      expect(dialog.scrollable, isTrue);
+      expect(
+        dialog.insetPadding,
+        const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      );
+
+      final primary = Theme.of(tester.element(find.byType(AlertDialog)))
+          .colorScheme
+          .primary;
+      final historyIcon = tester.widget<Icon>(find.byIcon(Icons.history));
+      expect(historyIcon.color, primary);
+      expect(historyIcon.color, isNot(Colors.blue));
+
+      final scrollable = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(scrollable, findsOneWidget);
+
+      final copy = find.textContaining(
+        'This ensures your history shows exactly what was recorded',
+      );
+      final viewport = tester.getRect(scrollable);
+      expect(
+        tester.getRect(copy).bottom,
+        greaterThan(viewport.bottom),
+        reason: 'the second paragraph starts below the fold',
+      );
+
+      final position = tester
+          .state<ScrollableState>(
+            find.descendant(of: scrollable, matching: find.byType(Scrollable)),
+          )
+          .position;
+      expect(position.maxScrollExtent, greaterThan(0));
+
+      await tester.drag(scrollable, Offset(0, -(position.maxScrollExtent + 1)));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(copy).bottom, lessThanOrEqualTo(viewport.bottom));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Historical Accuracy'), findsNothing);
+    });
+
     testWidgets('all-members page offers Merge duplicates, opening the cleanup sheet',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
