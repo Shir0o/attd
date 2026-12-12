@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
@@ -72,4 +73,70 @@ void main() {
 
     expect(sharedText, 'Localized backup');
   });
+
+  test('restoreFromBackup replaces files and keeps .restore.bak copies',
+      () async {
+    await File(p.join(tempDir.path, 'sessions.json'))
+        .writeAsString('[{"id":"old"}]');
+    await File(p.join(tempDir.path, 'families.json')).writeAsString('[]');
+    final zip = File(p.join(tempDir.path, 'restore.zip'));
+    await zip.writeAsBytes(_zip({
+      'sessions.json': '[{"id":"new"}]',
+      'families.json': '[{"id":"family"}]',
+      'sessions_history.json': '{"sessions":[]}',
+    }));
+
+    final restored = await service().restoreFromBackup(zip);
+
+    expect(
+        restored,
+        containsAll(
+            ['sessions.json', 'families.json', 'sessions_history.json']));
+    expect(
+      await File(p.join(tempDir.path, 'sessions.json')).readAsString(),
+      '[{"id":"new"}]',
+    );
+    expect(
+      await File(p.join(tempDir.path, 'sessions.json.restore.bak'))
+          .readAsString(),
+      '[{"id":"old"}]',
+    );
+    expect(
+      File(p.join(tempDir.path, 'sessions_history.json')).existsSync(),
+      isTrue,
+    );
+  });
+
+  test('restoreFromBackup rejects malformed JSON without touching local data',
+      () async {
+    final local = File(p.join(tempDir.path, 'sessions.json'));
+    await local.writeAsString('[{"id":"keep"}]');
+    final zip = File(p.join(tempDir.path, 'bad.zip'));
+    await zip.writeAsBytes(_zip({'sessions.json': 'not json'}));
+
+    await expectLater(
+      service().restoreFromBackup(zip),
+      throwsA(isA<FormatException>()),
+    );
+    expect(await local.readAsString(), '[{"id":"keep"}]');
+  });
+
+  test('restoreFromBackup rejects a ZIP with no backup files', () async {
+    final zip = File(p.join(tempDir.path, 'empty.zip'));
+    await zip.writeAsBytes(_zip({'readme.txt': 'not a backup'}));
+
+    await expectLater(
+      service().restoreFromBackup(zip),
+      throwsA(isA<FormatException>()),
+    );
+  });
+}
+
+List<int> _zip(Map<String, String> files) {
+  final archive = Archive();
+  for (final entry in files.entries) {
+    final bytes = utf8.encode(entry.value);
+    archive.addFile(ArchiveFile(entry.key, bytes.length, bytes));
+  }
+  return ZipEncoder().encode(archive);
 }

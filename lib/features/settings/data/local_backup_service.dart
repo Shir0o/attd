@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,6 +16,7 @@ typedef ShareFiles = Future<ShareResult> Function(
   List<XFile> files, {
   String? text,
 });
+typedef PickBackupFile = Future<File?> Function();
 
 class LocalBackupShareText {
   const LocalBackupShareText({
@@ -27,16 +30,111 @@ class LocalBackupService {
   LocalBackupService({
     DocumentsDirectoryProvider? documentsDirectoryProvider,
     ShareFiles? shareFiles,
+    PickBackupFile? pickBackupFile,
     LocalBackupShareText shareText = const LocalBackupShareText(),
   })  : _documentsDirectoryProvider =
             documentsDirectoryProvider ?? getApplicationDocumentsDirectory,
         _shareFiles = shareFiles ??
             ((files, {text}) => Share.shareXFiles(files, text: text)),
+        _pickBackupFile = pickBackupFile ?? _pickWithFilePicker,
         _shareText = shareText;
 
   final DocumentsDirectoryProvider _documentsDirectoryProvider;
   final ShareFiles _shareFiles;
+  final PickBackupFile _pickBackupFile;
   final LocalBackupShareText _shareText;
+
+  static const backupFiles = {
+    'sessions.json',
+    'families.json',
+    'events.json',
+    'sessions_history.json',
+  };
+
+  static Future<File?> _pickWithFilePicker() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['zip'],
+    );
+    final path = files.isEmpty ? null : files.first.path;
+    return path == null ? null : File(path);
+  }
+
+  Future<File?> pickBackupFile() => _pickBackupFile();
+
+  /// Extracts [zipFile] over the local data files. The current files are
+  /// copied to `<name>.restore.bak` first; a malformed archive is rejected
+  /// before anything is written. Returns the names of the restored files.
+  Future<List<String>> restoreFromBackup(File zipFile) async {
+    final docsDir = await _documentsDirectoryProvider();
+    final archive = ZipDecoder().decodeBytes(await zipFile.readAsBytes());
+    final contents = <String, List<int>>{};
+
+    for (final file in archive) {
+      if (!file.isFile) continue;
+      final name = p.basename(file.name);
+      if (!backupFiles.contains(name)) continue;
+      final data = file.content as List<int>;
+      try {
+        final decoded = jsonDecode(utf8.decode(data));
+        final valid =
+            name == 'sessions_history.json' ? decoded is Map : decoded is List;
+        if (!valid) {
+          throw FormatException('$name has the wrong shape');
+        }
+      } on FormatException catch (e) {
+        throw FormatException('Invalid backup file $name: ${e.message}');
+      }
+      contents[name] = data;
+    }
+
+    if (contents.isEmpty) {
+      throw const FormatException(
+        'That ZIP has no attendance backup files. Choose attendance_backup.zip.',
+      );
+    }
+
+    final staged = <String, File>{};
+    final backups = <String, File>{};
+    final replaced = <String>[];
+    try {
+      for (final entry in contents.entries) {
+        final temp = File(p.join(docsDir.path, '.${entry.key}.restore-new'));
+        await temp.writeAsBytes(entry.value, flush: true);
+        staged[entry.key] = temp;
+      }
+
+      for (final entry in contents.entries) {
+        final target = File(p.join(docsDir.path, entry.key));
+        final backup = File('${target.path}.restore.bak');
+        if (await target.exists()) {
+          if (await backup.exists()) await backup.delete();
+          await target.copy(backup.path);
+          backups[entry.key] = backup;
+        }
+        await staged[entry.key]!.rename(target.path);
+        replaced.add(entry.key);
+      }
+    } catch (e, st) {
+      for (final name in replaced) {
+        final backup = backups[name];
+        if (backup != null && await backup.exists()) {
+          await backup.copy(p.join(docsDir.path, name));
+        }
+      }
+      _log.error('Restore failed', e, st);
+      rethrow;
+    } finally {
+      for (final file in staged.values) {
+        if (await file.exists()) {
+          await file.delete();
+        }
+      }
+    }
+
+    _log.info('Restored local backup files: ${contents.keys.join(', ')}');
+    return contents.keys.toList();
+  }
 
   Future<void> createBackup() async {
     try {
