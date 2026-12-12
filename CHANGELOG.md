@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.0](https://github.com/Shir0o/attd/compare/v1.22.4...v1.23.0) (2026-12-12)
+
+
+### Features
+
+* **settings:** restore a local attendance backup (closes [#91](https://github.com/Shir0o/attd/issues/91)) ([#359](https://github.com/Shir0o/attd/issues/359)) ([50a8f42](https://github.com/Shir0o/attd/commit/50a8f42b1ad339712ec737412453be487684d224))
+
 ## [1.22.4](https://github.com/Shir0o/attd/compare/v1.22.3...v1.22.4) (2026-12-10)
 
 
