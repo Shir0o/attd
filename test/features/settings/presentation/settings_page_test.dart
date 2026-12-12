@@ -15,6 +15,8 @@ import 'package:attendance_tracker/features/hub/domain/event.dart';
 import 'package:attendance_tracker/data/session.dart';
 import 'package:attendance_tracker/data/session_record.dart';
 import 'package:attendance_tracker/data/session_version.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -25,10 +27,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class MockBackgroundSyncService extends Mock implements BackgroundSyncService {}
 
-
 class MockAttendanceRepository extends AttendanceRepository {
   @override
-  Future<Family> addFamily(String displayName, {bool isAutoSingleton = false}) async =>
+  Future<Family> addFamily(String displayName,
+          {bool isAutoSingleton = false}) async =>
       throw UnimplementedError();
   @override
   Future<Family> addMember(String familyId, Member member) async =>
@@ -132,8 +134,6 @@ class FakeDriveService extends ChangeNotifier implements DriveService {
   bool overwriteLocalCalled = false;
   int syncFilesCalls = 0;
 
-
-
   @override
   Future<void> signIn() async {
     if (throwOnSignIn) {
@@ -195,7 +195,6 @@ class FakeDriveService extends ChangeNotifier implements DriveService {
     if (throwOnSync) {
       throw StateError('sync failed');
     }
-
   }
 
   @override
@@ -238,6 +237,10 @@ class _PushCountObserver extends NavigatorObserver {
 class FakeLocalBackupService extends LocalBackupService {
   bool backupCalled = false;
   bool throwOnBackup = false;
+  bool restoreCalled = false;
+  bool throwOnRestore = false;
+  File? pickedFile = File('attendance_backup.zip');
+  List<String> restoredFiles = const ['sessions.json'];
 
   @override
   Future<void> createBackup() async {
@@ -245,6 +248,18 @@ class FakeLocalBackupService extends LocalBackupService {
       throw StateError('backup failed');
     }
     backupCalled = true;
+  }
+
+  @override
+  Future<File?> pickBackupFile() async => pickedFile;
+
+  @override
+  Future<List<String>> restoreFromBackup(File zipFile) async {
+    if (throwOnRestore) {
+      throw StateError('restore failed');
+    }
+    restoreCalled = true;
+    return restoredFiles;
   }
 }
 
@@ -441,7 +456,8 @@ void main() {
     );
     expect(find.text('Backup to Local Storage'), findsOneWidget);
     // Report export moved to the History page; Settings has no report rows.
-    expect(find.text('Enable Report Export', skipOffstage: false), findsNothing);
+    expect(
+        find.text('Enable Report Export', skipOffstage: false), findsNothing);
     expect(find.text('Advanced Reporting', skipOffstage: false), findsNothing);
     expect(find.text('Export Report', skipOffstage: false), findsNothing);
   });
@@ -620,6 +636,67 @@ void main() {
         findsOneWidget);
   });
 
+  testWidgets('Restore from Local Storage confirms and restores', (
+    tester,
+  ) async {
+    final localBackupService = FakeLocalBackupService();
+
+    await tester.pumpWidget(
+      _settingsPage(
+        themeController: themeController,
+        localBackupService: localBackupService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.dragUntilVisible(
+      find.text('Restore from Local Storage'),
+      find.byType(ListView),
+      const Offset(0, -400),
+    );
+    await tester.ensureVisible(find.text('Restore from Local Storage'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore from Local Storage'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restore from local backup?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm_local_restore')));
+    await tester.pumpAndSettle();
+
+    expect(localBackupService.restoreCalled, isTrue);
+    expect(find.textContaining('Restored 1 file from attendance_backup.zip.'),
+        findsOneWidget);
+  });
+
+  testWidgets('Restore from Local Storage reports a failure', (
+    tester,
+  ) async {
+    final localBackupService = FakeLocalBackupService()..throwOnRestore = true;
+
+    await tester.pumpWidget(
+      _settingsPage(
+        themeController: themeController,
+        localBackupService: localBackupService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.dragUntilVisible(
+      find.text('Restore from Local Storage'),
+      find.byType(ListView),
+      const Offset(0, -400),
+    );
+    await tester.ensureVisible(find.text('Restore from Local Storage'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore from Local Storage'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm_local_restore')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Restore failed: Bad state: restore failed'),
+        findsOneWidget);
+  });
+
   testWidgets('Manage Backup Data is hidden until developer options unlock', (
     tester,
   ) async {
@@ -627,7 +704,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const ValueKey('manage_backup_data_tile'), skipOffstage: false),
+      find.byKey(const ValueKey('manage_backup_data_tile'),
+          skipOffstage: false),
       findsNothing,
     );
     // Backup to Local Storage stays visible to everyone.
@@ -943,8 +1021,8 @@ void main() {
       find.byType(ListView),
       const Offset(0, -200),
     );
-    await tester.enterText(find.byType(TextField),
-        'https://script.google.com/macros/s/abc/exec');
+    await tester.enterText(
+        find.byType(TextField), 'https://script.google.com/macros/s/abc/exec');
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('googleSheetsUrl'),
@@ -956,7 +1034,8 @@ void main() {
     expect(prefs.getString('googleSheetsUrl'), '');
   });
 
-  testWidgets('Auto-Sync status renders without toggles when signed in', (tester) async {
+  testWidgets('Auto-Sync status renders without toggles when signed in',
+      (tester) async {
     final fakeDrive = FakeDriveService();
     fakeDrive.currentUser = FakeGoogleSignInAccount();
     fakeDrive.isDriveSyncEnabled = true;
@@ -982,7 +1061,9 @@ void main() {
     );
   });
 
-  testWidgets('Sync button displays SnackBar message on SyncInterruptedException', (tester) async {
+  testWidgets(
+      'Sync button displays SnackBar message on SyncInterruptedException',
+      (tester) async {
     final fakeDrive = FakeDriveService();
     await tester.pumpWidget(_settingsPage(
       themeController: themeController,
@@ -991,7 +1072,8 @@ void main() {
     await tester.pumpAndSettle();
     await signInAndSettle(tester);
 
-    fakeDrive.customSyncError = SyncInterruptedException('Sync paused because app was closed.');
+    fakeDrive.customSyncError =
+        SyncInterruptedException('Sync paused because app was closed.');
 
     await tester.tap(find.text('Sync Now'));
     await tester.pump();
@@ -1000,7 +1082,9 @@ void main() {
     expect(find.text('Sync paused because app was closed.'), findsOneWidget);
   });
 
-  testWidgets('Crash reporting toggle in Privacy section updates CrashReportingService', (tester) async {
+  testWidgets(
+      'Crash reporting toggle in Privacy section updates CrashReportingService',
+      (tester) async {
     final prefs = await SharedPreferences.getInstance();
     final crashService = LocalCrashReportingService(prefs: prefs);
 
@@ -1034,7 +1118,3 @@ void main() {
     expect(crashService.isCollectionEnabled, isTrue);
   });
 }
-
-
-
-

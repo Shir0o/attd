@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +76,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _isSavingUrl = false;
   bool _isInitialLoading = true;
   bool _isOperating = false;
+  bool _restoring = false;
   bool _dataModified = false;
   bool _devUnlocked = false;
   final _developerUnlock = DeveloperUnlock();
@@ -101,6 +104,69 @@ class _SettingsPageState extends State<SettingsPage> {
   void _markDataModified() {
     if (!_dataModified) {
       setState(() => _dataModified = true);
+    }
+  }
+
+  Future<void> _restoreLocalBackup() async {
+    final messenger = ScaffoldMessenger.of(context);
+    File? file;
+    try {
+      file = await widget.localBackupService.pickBackupFile();
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not open the file picker: $e')),
+      );
+      return;
+    }
+    if (!mounted || file == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Restore from local backup?'),
+        content: const Text(
+          'This replaces the sessions, families, events and history on this '
+          'device with the selected ZIP. A .restore.bak copy of each current '
+          'file is kept next to it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm_local_restore'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _restoring = true);
+    try {
+      final restored = await widget.localBackupService.restoreFromBackup(file);
+      await Future.wait([
+        widget.sessionRepository.refresh(),
+        widget.attendanceRepository.refresh(),
+        widget.eventRepository.refresh(),
+      ]);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Restored ${restored.length} file${restored.length == 1 ? '' : 's'} '
+            'from ${file.uri.pathSegments.last}.',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Restore failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _restoring = false);
     }
   }
 
@@ -693,6 +759,15 @@ class _SettingsPageState extends State<SettingsPage> {
                               );
                             }
                           },
+                        ),
+                        _SettingRow(
+                          key: const ValueKey('restore_local_backup_tile'),
+                          icon: Icons.settings_backup_restore,
+                          title: 'Restore from Local Storage',
+                          subtitle: _restoring
+                              ? 'Restoring…'
+                              : 'Replace local data from a backup ZIP',
+                          onTap: _restoring ? null : _restoreLocalBackup,
                         ),
                       ],
                     ),
