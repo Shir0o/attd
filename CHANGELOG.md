@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.23.1](https://github.com/Shir0o/attd/compare/v1.23.0...v1.23.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **release:** publish build-system fixes in patch releases ([#362](https://github.com/Shir0o/attd/issues/362)) ([d7cfdb2](https://github.com/Shir0o/attd/commit/d7cfdb24490c486cb453f8741349059acccd70df))
+
+
+### Build System
+
+* **android:** upgrade Gradle wrapper to 9.3.1 ([#361](https://github.com/Shir0o/attd/issues/361)) ([85ad7e1](https://github.com/Shir0o/attd/commit/85ad7e140726cfdb1bb692db9dc55dd1d529777c))
+
 ## [1.23.0](https://github.com/Shir0o/attd/compare/v1.22.4...v1.23.0) (2026-12-12)
 
 
