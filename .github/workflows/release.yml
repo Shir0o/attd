@@ -150,10 +150,14 @@ jobs:
           CI: 'true'
 
       - name: Build signed release AAB
-        run: flutter build appbundle --release --no-tree-shake-icons --build-number=${{ steps.vc.outputs.code }}
+        env:
+          VERSION_CODE: ${{ steps.vc.outputs.code }}
+        run: flutter build appbundle --release --no-tree-shake-icons --build-number="$VERSION_CODE"
 
       - name: Build signed release APK
-        run: flutter build apk --release --no-tree-shake-icons --build-number=${{ steps.vc.outputs.code }}
+        env:
+          VERSION_CODE: ${{ steps.vc.outputs.code }}
+        run: flutter build apk --release --no-tree-shake-icons --build-number="$VERSION_CODE"
 
       - name: Locate built artifacts
         id: locate
@@ -216,10 +220,12 @@ jobs:
 
       - name: Extract Play Store release notes from CHANGELOG.md
         if: steps.prerelease.outputs.is_prerelease != 'true'
+        env:
+          VERSION_CODE: ${{ steps.vc.outputs.code }}
         run: |
           set -euo pipefail
           mkdir -p fastlane/metadata/android/en-US/changelogs
-          CHANGELOG_DEST="fastlane/metadata/android/en-US/changelogs/${{ steps.vc.outputs.code }}.txt"
+          CHANGELOG_DEST="fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt"
 
           ruby -e '# encoding: utf-8
             changelog = File.exist?("CHANGELOG.md") ? File.read("CHANGELOG.md", encoding: "utf-8") : ""
