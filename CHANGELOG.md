@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.3](https://github.com/Shir0o/attd/compare/v1.23.2...v1.23.3) (2026-12-12)
+
+
+### Build System
+
+* **android:** compile against API 37 and enable desugaring ([#366](https://github.com/Shir0o/attd/issues/366)) ([54eb5a1](https://github.com/Shir0o/attd/commit/54eb5a19b29ae1ec0fa05b72ce9c00c55d467cd1))
+
 ## [1.23.2](https://github.com/Shir0o/attd/compare/v1.23.1...v1.23.2) (2026-12-12)
 
 
