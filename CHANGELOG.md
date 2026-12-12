@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.2](https://github.com/Shir0o/attd/compare/v1.23.1...v1.23.2) (2026-12-12)
+
+
+### Build System
+
+* **android:** upgrade Android Gradle Plugin to 9.1.1 ([#364](https://github.com/Shir0o/attd/issues/364)) ([3b54037](https://github.com/Shir0o/attd/commit/3b5403755454aa38a265ab211e07884990bbb95e))
+
 ## [1.23.1](https://github.com/Shir0o/attd/compare/v1.23.0...v1.23.1) (2026-12-12)
 
 
