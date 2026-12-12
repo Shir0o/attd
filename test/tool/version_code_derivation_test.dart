@@ -64,8 +64,8 @@ void main() {
       final f = File('.github/workflows/release.yml');
       expect(f.existsSync(), isTrue);
       final workflow = loadYaml(f.readAsStringSync()) as YamlMap;
-      final steps =
-          (workflow['jobs']['build-and-publish']['steps'] as YamlList).cast<YamlMap>();
+      final steps = (workflow['jobs']['build-and-publish']['steps'] as YamlList)
+          .cast<YamlMap>();
       final vcStep = steps.firstWhere(
         (s) => s['id'] == 'vc',
         orElse: () => YamlMap(),
@@ -76,16 +76,18 @@ void main() {
       final run = vcStep['run'] as String;
       // Pin the exact formula — if release.yml drifts from major*10000
       // + minor*100 + patch, this test fails.
-      expect(run, contains('10#\$major * 10000 + 10#\$minor * 100 + 10#\$patch'));
+      expect(
+          run, contains('10#\$major * 10000 + 10#\$minor * 100 + 10#\$patch'));
     });
 
     test('build commands pass --build-number from the vc step', () {
       final f = File('.github/workflows/release.yml');
       final workflow = loadYaml(f.readAsStringSync()) as YamlMap;
-      final steps =
-          (workflow['jobs']['build-and-publish']['steps'] as YamlList).cast<YamlMap>();
+      final steps = (workflow['jobs']['build-and-publish']['steps'] as YamlList)
+          .cast<YamlMap>();
       final flutterBuildSteps = steps
-          .where((s) => s['run'] is String &&
+          .where((s) =>
+              s['run'] is String &&
               (s['run'] as String).contains('flutter build') &&
               !(s['run'] as String).contains('--debug'))
           .toList();
@@ -93,8 +95,13 @@ void main() {
         final run = step['run'] as String;
         expect(run, contains('--build-number='),
             reason: 'flutter build step missing --build-number: $run');
-        expect(run, contains('steps.vc.outputs.code'),
-            reason: 'flutter build step not wired to vc step: $run');
+        expect(step['env']?['VERSION_CODE'], r'${{ steps.vc.outputs.code }}',
+            reason: 'flutter build step not wired to the vc step env: $run');
+        expect(run, contains(r'--build-number="$VERSION_CODE"'),
+            reason:
+                'flutter build step must use VERSION_CODE, not an inline expression: $run');
+        expect(run, isNot(contains(r'${{')),
+            reason: 'workflow expressions must stay out of run bodies: $run');
       }
     });
   });

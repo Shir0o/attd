@@ -41,6 +41,9 @@
         "required_status_checks": [
           {
             "context": "Unit & Widget Tests"
+          },
+          {
+            "context": "Validate conventional commit title"
           }
         ]
       }
