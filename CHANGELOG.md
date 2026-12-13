@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.4](https://github.com/Shir0o/attd/compare/v1.23.3...v1.23.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* **release:** ship .env again so the app gets past the launch screen ([#369](https://github.com/Shir0o/attd/issues/369)) ([da878c8](https://github.com/Shir0o/attd/commit/da878c85fa39cbc194d45fac3749ebffe5fa50d1))
+
 ## [1.23.3](https://github.com/Shir0o/attd/compare/v1.23.2...v1.23.3) (2026-12-12)
 
 
