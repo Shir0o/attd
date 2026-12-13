@@ -62,7 +62,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           # Pinned on purpose; keep in sync across all workflows (see docs/DEVELOPMENT.md#upgrading-flutter).
-          flutter-version: '3.50.0'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
 
@@ -172,6 +172,30 @@ jobs:
           echo "aab=$AAB" >> "$GITHUB_OUTPUT"
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
           echo "Located AAB=$AAB and APK=$APK"
+
+      # main() loads .env before the first frame, so an artifact without it
+      # never leaves the launch screen (Flutter 3.50.0 dropped dot-file assets,
+      # flutter/flutter#196444). Refuse to publish such a build.
+      - name: Verify .env is packaged in the AAB and APK
+        env:
+          AAB: ${{ steps.locate.outputs.aab }}
+          APK: ${{ steps.locate.outputs.apk }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if ! unzip -l "$APK" | grep -q ' assets/flutter_assets/\.env$'; then
+            echo "::error::$APK does not contain assets/flutter_assets/.env."
+            missing=1
+          fi
+          if ! unzip -l "$AAB" | grep -q ' base/assets/flutter_assets/\.env$'; then
+            echo "::error::$AAB does not contain base/assets/flutter_assets/.env."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::The app would hang on its launch screen without .env. Check the pinned Flutter version."
+            exit 1
+          fi
+          echo ".env is packaged in both artifacts."
 
       - name: Check if release artifacts are already attached (idempotency)
         id: check-existing

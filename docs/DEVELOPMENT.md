@@ -6,7 +6,7 @@ title: Development Guide
 # 🛠 Development Guide
 
 ## Prerequisites
-- **Flutter SDK**: 3.50.0 (the version CI is pinned to; see [Upgrading Flutter](#upgrading-flutter))
+- **Flutter SDK**: 3.50.3 (the version CI is pinned to; see [Upgrading Flutter](#upgrading-flutter))
 - **Dart SDK**: ^3.0.0
 - **Android Studio / VS Code**: With Flutter/Dart extensions installed.
 - **Google Cloud Console**: Project with Google Drive and Sheets APIs enabled for OAuth integration.
@@ -81,7 +81,7 @@ We use GitHub Actions for automated testing:
 - **Robo Tests (`robo-tests.yml`)**: Automated UI traversal on Firebase Test Lab nightly at 2 AM UTC.
 
 ## Upgrading Flutter
-CI does not follow the stable channel. Every workflow that installs Flutter pins the exact version with `flutter-version: '3.50.0'` (plus `channel: stable`) in `.github/workflows/ci.yml`, `integration-tests.yml`, `robo-tests.yml` and `release.yml`. The version is repeated in each file, so a bump must change all four.
+CI does not follow the stable channel. Every workflow that installs Flutter pins the exact version with `flutter-version: '3.50.3'` (plus `channel: stable`) in `.github/workflows/ci.yml`, `integration-tests.yml`, `robo-tests.yml` and `release.yml`. The version is repeated in each file, so a bump must change all four.
 
 To upgrade:
 1. Open a PR that changes `flutter-version` in all four workflows (and the version in Prerequisites above).
