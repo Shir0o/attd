@@ -217,7 +217,8 @@ void main() {
             body: any(named: 'body'),
             scheduledDate: any(named: 'scheduledDate'),
             notificationDetails: any(named: 'notificationDetails'),
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            // Inexact: exact alarms need a permission the app doesn't hold.
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             payload: any(named: 'payload'),
           )).called(1);
     });
