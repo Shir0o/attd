@@ -104,10 +104,9 @@ class LocalJsonEventRepository implements EventRepository {
   }
 
   Future<void> _init() async {
-    if (_initialized) {
-      _controller.add(_cache.where((e) => e.deletedAt == null).toList());
-      return;
-    }
+    // Already loaded: a plain read must not emit, or listeners that read in
+    // response (reminder sync, hub) loop forever.
+    if (_initialized) return;
 
     final decoded = await _loadRawEvents();
     _cache = decoded;
