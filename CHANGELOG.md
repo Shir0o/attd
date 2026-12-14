@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.0](https://github.com/Shir0o/attd/compare/v1.23.5...v1.24.0) (2026-12-14)
+
+
+### Features
+
+* **mcp:** read-write Claude connector ([#374](https://github.com/Shir0o/attd/issues/374)) ([7c9da19](https://github.com/Shir0o/attd/commit/7c9da197a82af0a437765adc27f1f9d289aa4a9e))
+
 ## [1.23.5](https://github.com/Shir0o/attd/compare/v1.23.4...v1.23.5) (2026-12-14)
 
 
