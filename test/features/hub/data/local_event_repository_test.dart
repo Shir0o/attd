@@ -30,6 +30,22 @@ void main() {
       );
     });
 
+    test('fetchAllEvents does not re-emit on streamEvents', () async {
+      // A read that emits feeds a loop: reminder sync reads events on every
+      // sessions emission, and the hub reloads sessions on every events one.
+      await repository.fetchAllEvents();
+      var emissions = 0;
+      final sub = repository.streamEvents().listen((_) => emissions++);
+      await pumpEventQueue();
+      final before = emissions;
+
+      await repository.fetchAllEvents();
+      await pumpEventQueue();
+
+      expect(emissions, before);
+      await sub.cancel();
+    });
+
     test('createEvent adds event', () async {
       final now = DateTime.now();
       final event = Event(
