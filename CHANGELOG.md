@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.23.5](https://github.com/Shir0o/attd/compare/v1.23.4...v1.23.5) (2026-12-14)
+
+
+### Bug Fixes
+
+* **events:** stop cached reads from re-emitting events ([#371](https://github.com/Shir0o/attd/issues/371)) ([e25884d](https://github.com/Shir0o/attd/commit/e25884dfaa8e311354ab83d1416d6f2b2a84aa09))
+* **reminders:** register notification receivers, schedule inexact ([#372](https://github.com/Shir0o/attd/issues/372)) ([6ba1dd6](https://github.com/Shir0o/attd/commit/6ba1dd683e63e94441fc3a30de6ae78df462d0f6))
+
 ## [1.23.4](https://github.com/Shir0o/attd/compare/v1.23.3...v1.23.4) (2026-12-13)
 
 
