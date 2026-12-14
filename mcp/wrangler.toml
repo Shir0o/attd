@@ -1,0 +1,23 @@
+name = "attd-mcp"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Create once with: npx wrangler kv namespace create attd-mcp-OAUTH_KV
+# then paste the id it prints here.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+TIME_ZONE = "America/Los_Angeles"
+# Web OAuth client id from the app's own Google Cloud project (not secret).
+GOOGLE_CLIENT_ID = "REPLACE_WITH_WEB_CLIENT_ID"
+
+# Secrets (never in this file):
+#   npx wrangler secret put GOOGLE_CLIENT_SECRET
+#   npx wrangler secret put ALLOWED_GOOGLE_EMAIL   # the Google account the app syncs to
+# For `wrangler dev`, put them in mcp/.dev.vars (git-ignored).
+
+[observability]
+enabled = true
