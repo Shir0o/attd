@@ -281,7 +281,9 @@ class AttendanceReminderService {
         body: "Attendance hasn't been recorded yet for today's session.",
         scheduledDate: tzScheduledTime,
         notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        // Exact alarms need SCHEDULE_EXACT_ALARM, which Play restricts to
+        // alarm and calendar apps; a reminder a few minutes late is fine.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: payload,
       );
     } catch (_) {
