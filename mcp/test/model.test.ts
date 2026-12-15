@@ -6,6 +6,7 @@ import {
   type Json,
   addPerson,
   getAttendance,
+  listEvents,
   livePeople,
   markAttendance,
   personHistory,
@@ -187,7 +188,13 @@ describe('add_person and update_roster', () => {
 });
 
 describe('tools', () => {
-  it('retries a write once when Drive changed in between', async () => {
+  it('normalizes legacy event times to HH:MM', () => {
+  const events = listEvents(fixture());
+  expect(events.find((e) => e.id === 'all')?.time).toBe('10:00');
+  expect(events.find((e) => e.id === 'ya')?.time).toBe('19:30');
+});
+
+it('retries a write once when Drive changed in between', async () => {
     const data = fixture();
     let saves = 0;
     const store = {
