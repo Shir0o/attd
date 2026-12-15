@@ -48,7 +48,7 @@ import 'features/reminders/application/reminder_settings_controller.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
-  
+
   // Load environment variables from .env file
   await dotenv.load(fileName: ".env");
 
@@ -66,6 +66,9 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final crashReportingService = FirebaseCrashReportingService(prefs: prefs);
+  // Apply the persisted consent state before installing global handlers so
+  // collection stays off natively until the user opts in.
+  await crashReportingService.applyCollectionState();
 
   // Catch Flutter framework errors
   FlutterError.onError = (errorDetails) {
@@ -166,10 +169,10 @@ class AttendanceApp extends StatefulWidget {
     this.reminderService,
     this.incomingHandoffFiles,
     this.disableAnimations = false,
-  }) : repository = repository ?? LocalJsonAttendanceRepository(),
-       sessionRepository = sessionRepository ?? LocalJsonSessionRepository(),
-       eventRepository = eventRepository ?? LocalJsonEventRepository(),
-       appLockController = appLockController ?? AppLockController(prefs);
+  })  : repository = repository ?? LocalJsonAttendanceRepository(),
+        sessionRepository = sessionRepository ?? LocalJsonSessionRepository(),
+        eventRepository = eventRepository ?? LocalJsonEventRepository(),
+        appLockController = appLockController ?? AppLockController(prefs);
 
   final ThemeController themeController;
   final OnboardingController onboardingController;
@@ -280,7 +283,7 @@ class _AttendanceAppState extends State<AttendanceApp>
     try {
       final families = await widget.repository.fetchFamilies();
       final allMembers = families.expand((f) => f.members).toList();
-      
+
       // Safety: Only map names that are unique in the roster.
       // If there are two "John Smiths", we don't know which one the legacy record belongs to,
       // so it's safer to skip migration for that name and keep them as visitors.
@@ -321,8 +324,7 @@ class _AttendanceAppState extends State<AttendanceApp>
       final lockIsActive = widget.appLockController.isLocked ||
           widget.appLockController.isAuthenticating ||
           widget.appLockController.isExternalAuthInProgress;
-      if (!lockIsActive &&
-          (widget.driveService?.isDriveSyncEnabled ?? false)) {
+      if (!lockIsActive && (widget.driveService?.isDriveSyncEnabled ?? false)) {
         widget.driveService?.syncFiles();
       }
     } else if (state == AppLifecycleState.resumed) {

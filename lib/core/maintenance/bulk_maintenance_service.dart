@@ -28,7 +28,10 @@ class BulkDryRunResult {
   final List<String> affectedSessionTitles;
 
   int get totalOperations =>
-      marksUpdated + collisionsPruned + rosterMembersUpdated + rosterMembersRemoved;
+      marksUpdated +
+      collisionsPruned +
+      rosterMembersUpdated +
+      rosterMembersRemoved;
 }
 
 /// How a historical session was matched when repairing an event title.
@@ -121,7 +124,8 @@ class BulkMaintenanceService {
   final AttendanceRepository attendanceRepository;
   final SessionRepository sessionRepository;
 
-  Future<List<Family>> _getFamilies() => attendanceRepository.fetchAllFamilies();
+  Future<List<Family>> _getFamilies() =>
+      attendanceRepository.fetchAllFamilies();
 
   Future<List<Session>> _getSessions() => sessionRepository.fetchAllSessions();
 
@@ -139,7 +143,8 @@ class BulkMaintenanceService {
     int rosterMembersRemoved = 0;
     if (updateRoster && sourceIdentifier != null) {
       for (final f in families) {
-        if (f.members.any((m) => m.id == sourceIdentifier && m.deletedAt == null)) {
+        if (f.members
+            .any((m) => m.id == sourceIdentifier && m.deletedAt == null)) {
           rosterMembersRemoved++;
         }
       }
@@ -158,11 +163,13 @@ class BulkMaintenanceService {
       int sourceMatchesInSession = 0;
 
       for (final r in session.records) {
-        final matchesSource = (sourceIdentifier != null && r.memberId == sourceIdentifier) ||
-            r.attendee.trim().toLowerCase() == normSourceName;
+        final matchesSource =
+            (sourceIdentifier != null && r.memberId == sourceIdentifier) ||
+                r.attendee.trim().toLowerCase() == normSourceName;
 
-        final matchesTarget = (targetMemberId != null && r.memberId == targetMemberId) ||
-            r.attendee.trim().toLowerCase() == normTargetName;
+        final matchesTarget =
+            (targetMemberId != null && r.memberId == targetMemberId) ||
+                r.attendee.trim().toLowerCase() == normTargetName;
 
         if (matchesSource) {
           sourceMatchesInSession++;
@@ -213,7 +220,8 @@ class BulkMaintenanceService {
     // 1. Update Roster if requested
     if (updateRoster && sourceIdentifier != null) {
       final updatedFamilies = families.map((f) {
-        final remaining = f.members.where((m) => m.id != sourceIdentifier).toList();
+        final remaining =
+            f.members.where((m) => m.id != sourceIdentifier).toList();
         return f.copyWith(members: remaining, updatedAt: now);
       }).toList();
 
@@ -227,8 +235,9 @@ class BulkMaintenanceService {
 
       // First pass: identify if target is already present
       for (final r in session.records) {
-        final isTarget = (targetMemberId != null && r.memberId == targetMemberId) ||
-            r.attendee.trim().toLowerCase() == normTargetName;
+        final isTarget =
+            (targetMemberId != null && r.memberId == targetMemberId) ||
+                r.attendee.trim().toLowerCase() == normTargetName;
         if (isTarget) {
           targetSeen = true;
           break;
@@ -237,8 +246,9 @@ class BulkMaintenanceService {
 
       final newRecords = <SessionRecord>[];
       for (final r in session.records) {
-        final isSource = (sourceIdentifier != null && r.memberId == sourceIdentifier) ||
-            r.attendee.trim().toLowerCase() == normSourceName;
+        final isSource =
+            (sourceIdentifier != null && r.memberId == sourceIdentifier) ||
+                r.attendee.trim().toLowerCase() == normSourceName;
 
         if (isSource) {
           sessionModified = true;
@@ -251,7 +261,8 @@ class BulkMaintenanceService {
               attendee: targetName,
               memberId: targetMemberId,
             ));
-            targetSeen = true; // prevent multiple sources collapsing into multiple targets
+            targetSeen =
+                true; // prevent multiple sources collapsing into multiple targets
           }
         } else {
           newRecords.add(r);
@@ -266,7 +277,8 @@ class BulkMaintenanceService {
 
     await sessionRepository.saveSessions(updatedSessions);
 
-    _log.info('Bulk merge completed: "$sourceName" -> "$targetName"');
+    _log.info(
+        'Bulk merge completed: sourceId=$sourceIdentifier, targetId=$targetMemberId');
   }
 
   /// Simulates a bulk rename of [oldName] to [newName].
@@ -285,7 +297,8 @@ class BulkMaintenanceService {
         for (final m in f.members) {
           if (m.deletedAt == null &&
               ((memberId != null && m.id == memberId) ||
-                  m.displayName.trim().toLowerCase() == oldName.trim().toLowerCase())) {
+                  m.displayName.trim().toLowerCase() ==
+                      oldName.trim().toLowerCase())) {
             rosterMembersUpdated++;
           }
         }
@@ -372,7 +385,8 @@ class BulkMaintenanceService {
 
     await sessionRepository.saveSessions(updatedSessions);
 
-    _log.info('Bulk rename completed: "$oldName" -> "$newName"');
+    _log.info(
+        'Bulk rename completed: memberId=$memberId, rosterUpdated=$updateRoster');
   }
 
   /// Simulates rewriting the recorded title of every session that belongs to
@@ -551,8 +565,8 @@ class BulkMaintenanceService {
     if (a.isLoner != b.isLoner) return a.isLoner ? 1 : -1;
     // Use precomputed lowercase display name to eliminate repeated string allocations
     // during O(N log N) sorting of duplicate member occurrences.
-    final family = a.family.displayNameLowercase
-        .compareTo(b.family.displayNameLowercase);
+    final family =
+        a.family.displayNameLowercase.compareTo(b.family.displayNameLowercase);
     if (family != 0) return family;
     return a.member.id.compareTo(b.member.id);
   }

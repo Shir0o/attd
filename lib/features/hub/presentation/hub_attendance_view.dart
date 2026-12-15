@@ -875,7 +875,7 @@ class _HubAttendanceViewState extends State<HubAttendanceView> {
 
   Future<void> _handleEventTap(Event event) async {
     final context = this.context;
-    debugPrint('DEBUG: HubAttendanceView.onTap("${event.title}") START');
+    debugPrint('DEBUG: HubAttendanceView.onTap(eventId=${event.id}) START');
     final targetDate = calculateTargetDate(event, DateTime.now());
 
     final eventSessionsOnTap = _sessionsForEvent(event)

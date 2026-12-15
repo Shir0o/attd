@@ -121,10 +121,19 @@ class CisaSyncService {
       );
     }
 
+    final uri = Uri.tryParse(config.cisaSyncUrl);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      return const CisaSyncResult(
+        success: false,
+        isConfigured: true,
+        errorMessage: 'CISA Sync URL must use HTTPS (https://).',
+      );
+    }
+
     try {
       final payload = buildPayload(session: session, event: event);
       final response = await _client.post(
-        Uri.parse(config.cisaSyncUrl),
+        uri,
         headers: {
           'Content-Type': 'application/json',
           'x-sync-token': config.cisaSyncToken,
@@ -132,7 +141,7 @@ class CisaSyncService {
         body: jsonEncode(payload),
       );
 
-      _log.info('CISA Sync response: ${response.statusCode} ${response.body}');
+      _log.info('CISA Sync response: ${response.statusCode}');
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return CisaSyncResult(
@@ -152,7 +161,8 @@ class CisaSyncService {
           success: false,
           isConfigured: true,
           statusCode: response.statusCode,
-          errorMessage: 'Server error (${response.statusCode}): ${response.body.isNotEmpty ? response.body : "Request failed."}',
+          errorMessage:
+              'Server error (${response.statusCode}): ${response.body.isNotEmpty ? response.body : "Request failed."}',
         );
       }
     } catch (e, st) {

@@ -62,7 +62,6 @@ class SettingsPage extends StatefulWidget {
   final AttendanceReminderService? reminderService;
   final bool disableAnimations;
 
-
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -214,13 +213,28 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _saveGoogleSheetsUrl(String url) async {
+    final trimmedUrl = url.trim();
+    if (trimmedUrl.isNotEmpty) {
+      final uri = Uri.tryParse(trimmedUrl);
+      if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('URL must use HTTPS (https://).'),
+              ),
+            );
+        }
+        return;
+      }
+    }
     setState(() => _isSavingUrl = true);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('googleSheetsUrl', url.trim());
+    await prefs.setString('googleSheetsUrl', trimmedUrl);
     if (!mounted) return;
     setState(() => _isSavingUrl = false);
   }
-
 
   @override
   void dispose() {
@@ -264,25 +278,25 @@ class _SettingsPageState extends State<SettingsPage> {
             disableAnimations: widget.disableAnimations,
             skeleton: _buildSkeleton(context),
             child: ListenableBuilder(
-                  listenable: widget.driveService,
-                  builder: (context, _) {
-                    final isSyncing = widget.driveService.isSyncing;
-                    final isSignedIn = widget.driveService.currentUser != null;
+              listenable: widget.driveService,
+              builder: (context, _) {
+                final isSyncing = widget.driveService.isSyncing;
+                final isSignedIn = widget.driveService.currentUser != null;
 
-                    return ListView(
-                      key: const ValueKey('content'),
-                      padding: const EdgeInsets.fromLTRB(22, 4, 22, 32),
-                      children: [
-                        Text(
-                          'Settings',
-                          style: AppTypography.fraunces(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w400,
-                            letterSpacing: -0.96,
-                            color: c.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
+                return ListView(
+                  key: const ValueKey('content'),
+                  padding: const EdgeInsets.fromLTRB(22, 4, 22, 32),
+                  children: [
+                    Text(
+                      'Settings',
+                      style: AppTypography.fraunces(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.96,
+                        color: c.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
                     // ── Appearance ───────────────────────────────────────────
                     _SettingSection(
@@ -309,7 +323,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                     color: c.ink2,
                                   ),
                                   selectedItemBuilder: (BuildContext context) {
-                                    return ThemeMode.values.map((ThemeMode mode) {
+                                    return ThemeMode.values
+                                        .map((ThemeMode mode) {
                                       return Container(
                                         alignment: Alignment.centerRight,
                                         child: Text(
@@ -343,14 +358,16 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: 24),
 
                     // ── Privacy ───────────────────────────────────────────────
-                    if (widget.appLockController != null || widget.crashReportingService != null) ...[
+                    if (widget.appLockController != null ||
+                        widget.crashReportingService != null) ...[
                       _SettingSection(
                         title: 'Privacy',
                         children: [
                           if (widget.appLockController != null)
                             _AppLockTile(controller: widget.appLockController!),
                           if (widget.crashReportingService != null)
-                            _CrashReportingTile(service: widget.crashReportingService!),
+                            _CrashReportingTile(
+                                service: widget.crashReportingService!),
                         ],
                       ),
                       const SizedBox(height: 24),
@@ -512,7 +529,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                                   );
                                                 }
                                               },
-                                        icon: const Icon(Icons.logout, size: 18),
+                                        icon:
+                                            const Icon(Icons.logout, size: 18),
                                         label: const Text('Sign Out'),
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: c.absent,
@@ -554,7 +572,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                                           ],
                                                         ),
                                                         _googleSheetsService
-                                                            .syncAttendance(url),
+                                                            .syncAttendance(
+                                                                url),
                                                       ]);
                                                       _markDataModified();
                                                       scaffoldMessenger
@@ -586,7 +605,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                                     scaffoldMessenger
                                                         .showSnackBar(
                                                       SnackBar(
-                                                        content: Text(e.message),
+                                                        content:
+                                                            Text(e.message),
                                                       ),
                                                     );
                                                   } catch (e) {
@@ -599,7 +619,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                                     );
                                                   }
                                                 });
-
                                               },
                                         icon: isSyncing
                                             ? const SizedBox(
@@ -661,7 +680,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             },
                           ),
                         ],
-
                       ],
                     ),
                     const SizedBox(height: 24),
@@ -678,24 +696,28 @@ class _SettingsPageState extends State<SettingsPage> {
                         if (_devUnlocked)
                           _SettingRow(
                             key: const ValueKey('cisa_campus_tracker_tile'),
-                          icon: Icons.sync_alt,
-                          title: 'CISA Campus Tracker',
-                          subtitle: 'Configure attendance sync to CISA Campus Work Tracker',
-                          onTap: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => CisaSyncSettingsPage(
-                                  cisaSyncService: _cisaSyncService,
+                            icon: Icons.sync_alt,
+                            title: 'CISA Campus Tracker',
+                            subtitle:
+                                'Configure attendance sync to CISA Campus Work Tracker',
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => CisaSyncSettingsPage(
+                                    cisaSyncService: _cisaSyncService,
+                                  ),
                                 ),
-                              ),
-                            );
-                            final prefs = await SharedPreferences.getInstance();
-                            _cisaUrlController.text =
-                                prefs.getString(CisaSyncService.keyCisaSyncUrl) ?? '';
-                            _cisaTokenController.text =
-                                prefs.getString(CisaSyncService.keyCisaSyncToken) ?? '';
-                          },
-                        ),
+                              );
+                              final prefs =
+                                  await SharedPreferences.getInstance();
+                              _cisaUrlController.text = prefs.getString(
+                                      CisaSyncService.keyCisaSyncUrl) ??
+                                  '';
+                              _cisaTokenController.text = prefs.getString(
+                                      CisaSyncService.keyCisaSyncToken) ??
+                                  '';
+                            },
+                          ),
                       ],
                     ),
                     const SizedBox(height: 24),
@@ -781,280 +803,277 @@ class _SettingsPageState extends State<SettingsPage> {
                           icon: Icons.feedback_outlined,
                           title: 'Feedback & Support',
                           subtitle: 'Report a bug or request a feature',
-                            onTap: () async {
-                              String? encodeQueryParameters(Map<String, String> params) {
-                                return params.entries
-                                    .map((MapEntry<String, String> e) =>
-                                        '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
-                                    .join('&');
-                              }
+                          onTap: () async {
+                            String? encodeQueryParameters(
+                                Map<String, String> params) {
+                              return params.entries
+                                  .map((MapEntry<String, String> e) =>
+                                      '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
+                                  .join('&');
+                            }
 
-                              final Uri emailLaunchUri = Uri(
-                                scheme: 'mailto',
-                                path: 'twangdeveloper@gmail.com',
-                                query: encodeQueryParameters(<String, String>{
-                                  'subject': 'Attendance Tracker Feedback',
-                                  'body':
-                                      'App Version: 1.2.0+13\n\nDescribe your feedback or bug here...',
-                                }),
+                            final Uri emailLaunchUri = Uri(
+                              scheme: 'mailto',
+                              path: 'twangdeveloper@gmail.com',
+                              query: encodeQueryParameters(<String, String>{
+                                'subject': 'Attendance Tracker Feedback',
+                                'body':
+                                    'App Version: 1.2.0+13\n\nDescribe your feedback or bug here...',
+                              }),
+                            );
+
+                            try {
+                              await launchUrl(
+                                emailLaunchUri,
+                                mode: LaunchMode.externalApplication,
                               );
-
-                              try {
-                                await launchUrl(
-                                  emailLaunchUri,
-                                  mode: LaunchMode.externalApplication,
-                                );
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Could not launch email app'),
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                          ),
-                          _SettingRow(
-                            icon: Icons.security,
-                            title: 'Privacy Policy',
-                            subtitle: 'How your data is handled',
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                useSafeArea: true,
-                                backgroundColor: colorScheme.surface,
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.vertical(
-                                    top: Radius.circular(28),
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Could not launch email app'),
                                   ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                        _SettingRow(
+                          icon: Icons.security,
+                          title: 'Privacy Policy',
+                          subtitle: 'How your data is handled',
+                          onTap: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              backgroundColor: colorScheme.surface,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(28),
                                 ),
-                                builder: (context) =>
-                                    DraggableScrollableSheet(
-                                  initialChildSize: 0.9,
-                                  minChildSize: 0.5,
-                                  maxChildSize: 0.95,
-                                  expand: false,
-                                  builder: (context, scrollController) {
-                                    return Column(
-                                      children: [
-                                        const SizedBox(height: 12),
-                                        Container(
-                                          width: 32,
-                                          height: 4,
-                                          decoration: BoxDecoration(
-                                            color: colorScheme.onSurfaceVariant
-                                                .withValues(alpha: 0.4),
-                                            borderRadius:
-                                                BorderRadius.circular(2),
-                                          ),
+                              ),
+                              builder: (context) => DraggableScrollableSheet(
+                                initialChildSize: 0.9,
+                                minChildSize: 0.5,
+                                maxChildSize: 0.95,
+                                expand: false,
+                                builder: (context, scrollController) {
+                                  return Column(
+                                    children: [
+                                      const SizedBox(height: 12),
+                                      Container(
+                                        width: 32,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: colorScheme.onSurfaceVariant
+                                              .withValues(alpha: 0.4),
+                                          borderRadius:
+                                              BorderRadius.circular(2),
                                         ),
-                                        Expanded(
-                                          child: ListView(
-                                            controller: scrollController,
-                                            padding: const EdgeInsets.all(24),
-                                            children: [
-                                              Text(
-                                                'Privacy Policy',
+                                      ),
+                                      Expanded(
+                                        child: ListView(
+                                          controller: scrollController,
+                                          padding: const EdgeInsets.all(24),
+                                          children: [
+                                            Text(
+                                              'Privacy Policy',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .headlineMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.bold,
+                                                    color:
+                                                        colorScheme.onSurface,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 24),
+                                            Text(
+                                              'Attendance Tracker is designed with privacy as a core principle. Your data belongs to you.',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium
+                                                  ?.copyWith(
+                                                    color: colorScheme.primary,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 32),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.storage,
+                                              'Local-First Storage',
+                                              'All your attendance records, member lists, and event configurations are stored locally on your device database. We do not maintain any central servers to store your information.',
+                                            ),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.bug_report_outlined,
+                                              'No Diagnostic Tracking',
+                                              'This app runs 100% locally and does not send crash logs, error reports, or telemetry data to any third-party services.',
+                                            ),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.cloud_off,
+                                              'No Advertising Tracking',
+                                              'We do not use any advertising identifiers or tracking pixels. Your usage of the app for any purpose other than technical stability is completely private and anonymous.',
+                                            ),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.folder_shared,
+                                              'User-Controlled Sync',
+                                              'Google Drive Sync uses your personal Google account storage only. The app only accesses its own dedicated folder and does not see other files in your Drive.',
+                                            ),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.visibility_off,
+                                              'Developer Access',
+                                              'The application developers have no technical means to access, view, or modify your attendance data. All synchronization and backups are encrypted via your Google account.',
+                                            ),
+                                            const SizedBox(height: 48),
+                                            Center(
+                                              child: Text(
+                                                'Effective Date: April 2, 2026',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall
+                                                    ?.copyWith(
+                                                      color: colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 24),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                        _SettingRow(
+                          icon: Icons.info_outline,
+                          title: 'About',
+                          subtitle: 'Version 1.2.0+13',
+                          onTap: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              backgroundColor: colorScheme.surface,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(28),
+                                ),
+                              ),
+                              builder: (context) => DraggableScrollableSheet(
+                                initialChildSize: 0.6,
+                                minChildSize: 0.4,
+                                maxChildSize: 0.9,
+                                expand: false,
+                                builder: (context, scrollController) {
+                                  return Column(
+                                    children: [
+                                      const SizedBox(height: 12),
+                                      Container(
+                                        width: 32,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: colorScheme.onSurfaceVariant
+                                              .withValues(alpha: 0.4),
+                                          borderRadius:
+                                              BorderRadius.circular(2),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: ListView(
+                                          controller: scrollController,
+                                          padding: const EdgeInsets.all(24),
+                                          children: [
+                                            Center(
+                                              child: Container(
+                                                width: 80,
+                                                height: 80,
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                    20,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.black
+                                                          .withValues(
+                                                        alpha: 0.1,
+                                                      ),
+                                                      blurRadius: 10,
+                                                      spreadRadius: 2,
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                    20,
+                                                  ),
+                                                  child: Image.asset(
+                                                    'assets/icon/icon.png',
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 24),
+                                            Center(
+                                              child: Text(
+                                                'Attendance Tracker',
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .headlineMedium
                                                     ?.copyWith(
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: colorScheme
-                                                          .onSurface,
-                                                    ),
-                                              ),
-                                              const SizedBox(height: 24),
-                                              Text(
-                                                'Attendance Tracker is designed with privacy as a core principle. Your data belongs to you.',
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .titleMedium
-                                                    ?.copyWith(
                                                       color:
-                                                          colorScheme.primary,
-                                                      fontWeight:
-                                                          FontWeight.w500,
+                                                          colorScheme.onSurface,
                                                     ),
                                               ),
-                                              const SizedBox(height: 32),
-                                              _buildPolicyPoint(
-                                                context,
-                                                Icons.storage,
-                                                'Local-First Storage',
-                                                'All your attendance records, member lists, and event configurations are stored locally on your device database. We do not maintain any central servers to store your information.',
-                                              ),
-                                              _buildPolicyPoint(
-                                                context,
-                                                Icons.bug_report_outlined,
-                                                'No Diagnostic Tracking',
-                                                'This app runs 100% locally and does not send crash logs, error reports, or telemetry data to any third-party services.',
-                                              ),
-                                              _buildPolicyPoint(
-                                                context,
-                                                Icons.cloud_off,
-                                                'No Advertising Tracking',
-                                                'We do not use any advertising identifiers or tracking pixels. Your usage of the app for any purpose other than technical stability is completely private and anonymous.',
-                                              ),
-                                              _buildPolicyPoint(
-                                                context,
-                                                Icons.folder_shared,
-                                                'User-Controlled Sync',
-                                                'Google Drive Sync uses your personal Google account storage only. The app only accesses its own dedicated folder and does not see other files in your Drive.',
-                                              ),
-                                              _buildPolicyPoint(
-                                                context,
-                                                Icons.visibility_off,
-                                                'Developer Access',
-                                                'The application developers have no technical means to access, view, or modify your attendance data. All synchronization and backups are encrypted via your Google account.',
-                                              ),
-                                              const SizedBox(height: 48),
-                                              Center(
+                                            ),
+                                            Center(
+                                              child: GestureDetector(
+                                                behavior:
+                                                    HitTestBehavior.opaque,
+                                                onTap: _handleVersionTap,
                                                 child: Text(
-                                                  'Effective Date: April 2, 2026',
+                                                  'Version 1.2.0+13',
                                                   style: Theme.of(context)
                                                       .textTheme
-                                                      .bodySmall
+                                                      .bodyMedium
                                                       ?.copyWith(
                                                         color: colorScheme
                                                             .onSurfaceVariant,
                                                       ),
                                                 ),
                                               ),
-                                              const SizedBox(height: 24),
-                                            ],
-                                          ),
+                                            ),
+                                            const SizedBox(height: 32),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.copyright,
+                                              'Legalese',
+                                              '© 2026 Attendance Tracker Contributors. All rights reserved.',
+                                            ),
+                                            const SizedBox(height: 48),
+                                          ],
                                         ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              );
-                            },
-                          ),
-                          _SettingRow(
-                            icon: Icons.info_outline,
-                            title: 'About',
-                            subtitle: 'Version 1.2.0+13',
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                useSafeArea: true,
-                                backgroundColor: colorScheme.surface,
-                                shape: const RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.vertical(
-                                    top: Radius.circular(28),
-                                  ),
-                                ),
-                                builder: (context) =>
-                                    DraggableScrollableSheet(
-                                  initialChildSize: 0.6,
-                                  minChildSize: 0.4,
-                                  maxChildSize: 0.9,
-                                  expand: false,
-                                  builder: (context, scrollController) {
-                                    return Column(
-                                      children: [
-                                        const SizedBox(height: 12),
-                                        Container(
-                                          width: 32,
-                                          height: 4,
-                                          decoration: BoxDecoration(
-                                            color: colorScheme.onSurfaceVariant
-                                                .withValues(alpha: 0.4),
-                                            borderRadius:
-                                                BorderRadius.circular(2),
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: ListView(
-                                            controller: scrollController,
-                                            padding: const EdgeInsets.all(24),
-                                            children: [
-                                              Center(
-                                                child: Container(
-                                                  width: 80,
-                                                  height: 80,
-                                                  decoration: BoxDecoration(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      20,
-                                                    ),
-                                                    boxShadow: [
-                                                      BoxShadow(
-                                                        color: Colors.black
-                                                            .withValues(
-                                                          alpha: 0.1,
-                                                        ),
-                                                        blurRadius: 10,
-                                                        spreadRadius: 2,
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  child: ClipRRect(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      20,
-                                                    ),
-                                                    child: Image.asset(
-                                                      'assets/icon/icon.png',
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 24),
-                                              Center(
-                                                child: Text(
-                                                  'Attendance Tracker',
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .headlineMedium
-                                                      ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        color: colorScheme
-                                                            .onSurface,
-                                                      ),
-                                                ),
-                                              ),
-                                              Center(
-                                                child: GestureDetector(
-                                                  behavior: HitTestBehavior.opaque,
-                                                  onTap: _handleVersionTap,
-                                                  child: Text(
-                                                    'Version 1.2.0+13',
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium
-                                                        ?.copyWith(
-                                                          color: colorScheme
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 32),
-                                              _buildPolicyPoint(
-                                                context,
-                                                Icons.copyright,
-                                                'Legalese',
-                                                '© 2026 Attendance Tracker Contributors. All rights reserved.',
-                                              ),
-                                              const SizedBox(height: 48),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              );
-                            },
-                          ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                        ),
                       ],
                     ),
                     const SizedBox(height: 32),
@@ -1464,7 +1483,6 @@ function doPost(e) {
   }
 }
 
-
 // ── Shared Widgets ────────────────────────────────────────────────────────────
 
 class _SettingSection extends StatelessWidget {
@@ -1694,7 +1712,8 @@ class _CrashReportingTile extends StatelessWidget {
         return _SettingRow(
           icon: Icons.shield_outlined,
           title: 'Anonymous Crash Diagnostics',
-          subtitle: 'Share anonymous crash data to help fix issues. No personal data or attendee names are collected.',
+          subtitle:
+              'Share anonymous crash data to help fix issues. No personal data or attendee names are collected.',
           showChevron: false,
           trailing: Switch(
             value: service.isCollectionEnabled,
@@ -1727,4 +1746,3 @@ String _formatLastBackgroundSync(DateTime? time, String? status) {
   }
   return 'Last auto-synced $timeStr${status != null ? ' · $status' : ''}';
 }
-
