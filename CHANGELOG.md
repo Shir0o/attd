@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.3](https://github.com/Shir0o/attd/compare/v1.24.2...v1.24.3) (2026-12-15)
+
+
+### Build System
+
+* **deps:** bump the actions group with 3 updates ([#379](https://github.com/Shir0o/attd/issues/379)) ([893df53](https://github.com/Shir0o/attd/commit/893df53fccb0acf31b78867ed787604b88c8bac9))
+
 ## [1.24.2](https://github.com/Shir0o/attd/compare/v1.24.1...v1.24.2) (2026-12-15)
 
 
