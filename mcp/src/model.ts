@@ -132,6 +132,16 @@ export class UserError extends Error {}
 
 // ---------------------------------------------------------------- reads
 
+function eventTime(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec(value.trim());
+  if (!match) return value;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return value;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
 export function listEvents(data: AttdData) {
   const people = livePeople(data);
   return liveEvents(data).map((e) => {
@@ -142,7 +152,7 @@ export function listEvents(data: AttdData) {
       title: e.title as string,
       frequency: e.frequency as string,
       days: (e.repeatingDays as string[] | undefined) ?? [],
-      time: e.time as string,
+      time: eventTime(e.time),
       oneTimeDate: e.oneTimeDate ? dateOf(e.oneTimeDate) : undefined,
       roster: roster.length === 0 ? 'everyone' : `${rosterOf(e, people).length} people`,
       sessionsRecorded: sessions.length,
