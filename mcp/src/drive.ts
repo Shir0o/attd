@@ -40,9 +40,12 @@ export class DriveStore {
   private readonly token: string;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(token: string, fetchImpl: typeof fetch = fetch) {
+  constructor(token: string, fetchImpl?: typeof fetch) {
     this.token = token;
-    this.fetchImpl = fetchImpl;
+    // Workers' fetch must be called with the global object as `this`. Stored
+    // bare and called as this.fetchImpl(...), it runs with the DriveStore as
+    // `this` and throws "Illegal invocation", so wrap it in an arrow.
+    this.fetchImpl = fetchImpl ?? ((input, init) => fetch(input, init));
   }
 
   async load(): Promise<Loaded> {
