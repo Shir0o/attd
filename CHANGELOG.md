@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.1](https://github.com/Shir0o/attd/compare/v1.24.0...v1.24.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **mcp:** call fetch unbound so Drive reads work on Workers ([#376](https://github.com/Shir0o/attd/issues/376)) ([4387717](https://github.com/Shir0o/attd/commit/4387717f6cf875946840bb595b522a769c4c27d4))
+* **mcp:** format legacy event times as HH:MM ([#378](https://github.com/Shir0o/attd/issues/378)) ([5d05585](https://github.com/Shir0o/attd/commit/5d05585656ce3b7abde938e7a3d348ee24887183))
+
 ## [1.24.0](https://github.com/Shir0o/attd/compare/v1.23.5...v1.24.0) (2026-12-14)
 
 
