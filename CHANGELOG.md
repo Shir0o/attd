@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.4](https://github.com/Shir0o/attd/compare/v1.24.3...v1.24.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **privacy:** redact logs, require HTTPS sync, gate Crashlytics, disable backup ([#383](https://github.com/Shir0o/attd/issues/383)) ([dca358e](https://github.com/Shir0o/attd/commit/dca358e96b7ab99a95f3fda8d7edd900c0b1f429))
+
 ## [1.24.3](https://github.com/Shir0o/attd/compare/v1.24.2...v1.24.3) (2026-12-15)
 
 
