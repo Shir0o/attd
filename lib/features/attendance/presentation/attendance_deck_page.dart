@@ -164,9 +164,7 @@ class _AttendanceDeckPageState extends State<AttendanceDeckPage> {
 
     _currentEvent = widget.event;
     debugPrint(
-        'DEBUG: AttendanceDeckPage.initState: session=${_currentSession.id}, title=${_currentSession.title}, recordsCount=${_currentSession.records.length}');
-    debugPrint(
-        'DEBUG: AttendanceDeckPage.initState: membersCount=${widget.members.length}, members=${widget.members.map((m) => m.displayName).toList()}');
+        'DEBUG: AttendanceDeckPage.initState: session=${_currentSession.id}, membersCount=${widget.members.length}, recordsCount=${_currentSession.records.length}');
 
     _subscribeToMembers();
     _subscribeToEvents();

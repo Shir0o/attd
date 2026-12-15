@@ -1034,6 +1034,31 @@ void main() {
     expect(prefs.getString('googleSheetsUrl'), '');
   });
 
+  testWidgets('Sheets URL rejects non-HTTPS URLs', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'googleSheetsUrl': 'https://script.google.com/macros/s/abc/exec',
+    });
+    await tester.pumpWidget(_settingsPage(themeController: themeController));
+    await tester.pumpAndSettle();
+
+    await tester.dragUntilVisible(
+      find.byType(TextField),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(
+      find.byType(TextField),
+      'http://script.google.com/macros/s/abc/exec',
+    );
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString('googleSheetsUrl'),
+      'https://script.google.com/macros/s/abc/exec',
+    );
+    expect(find.text('URL must use HTTPS (https://).'), findsOneWidget);
+  });
+
   testWidgets('Auto-Sync status renders without toggles when signed in',
       (tester) async {
     final fakeDrive = FakeDriveService();

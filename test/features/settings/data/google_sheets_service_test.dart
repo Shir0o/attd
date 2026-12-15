@@ -47,6 +47,34 @@ void main() {
       expect(prefs.getString('last_sheets_sync_time'), isNull);
     });
 
+    test('rejects non-HTTPS URLs without posting', () async {
+      await File(p.join(tempDir.path, 'sessions.json')).writeAsString(
+        jsonEncode([
+          {
+            'title': 'Sunday Service',
+            'sessionDate': '2026-05-17T09:00:00.000',
+            'updatedAt': '2026-05-17T10:00:00.000',
+            'records': [
+              {'attendee': 'Alex', 'status': 'present'},
+            ],
+          },
+        ]),
+      );
+      var requestCount = 0;
+      final client = MockClient((request) async {
+        requestCount++;
+        return http.Response('', HttpStatus.ok);
+      });
+
+      await GoogleSheetsService(client: client).syncAttendance(
+        'http://script.google.test/sync',
+      );
+
+      expect(requestCount, 0);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('last_sheets_sync_time'), isNull);
+    });
+
     test('returns without posting when there are no local sessions', () async {
       var requestCount = 0;
       final client = MockClient((request) async {
@@ -177,7 +205,9 @@ void main() {
       expect(records[2]['late'], false);
     });
 
-    test('correctly populates structured fields for hyphenated event names like check-in', () async {
+    test(
+        'correctly populates structured fields for hyphenated event names like check-in',
+        () async {
       final sessionsFile = File(p.join(tempDir.path, 'sessions.json'));
       await sessionsFile.writeAsString(
         jsonEncode([

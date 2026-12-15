@@ -23,12 +23,21 @@ class GoogleSheetsService {
   static const String _lastSheetsSyncKey = 'last_sheets_sync_time';
 
   Future<void> syncAttendance(String webAppUrl) async {
-    if (webAppUrl.trim().isEmpty) return;
+    final trimmedUrl = webAppUrl.trim();
+    if (trimmedUrl.isEmpty) return;
+
+    final uri = Uri.tryParse(trimmedUrl);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      _log.warning('Google Sheets sync skipped: URL must use HTTPS (https://)');
+      return;
+    }
 
     try {
       final prefs = await SharedPreferences.getInstance();
       final lastSyncStr = prefs.getString(_lastSheetsSyncKey);
-      final lastSync = lastSyncStr != null ? DateTime.parse(lastSyncStr) : DateTime.fromMillisecondsSinceEpoch(0);
+      final lastSync = lastSyncStr != null
+          ? DateTime.parse(lastSyncStr)
+          : DateTime.fromMillisecondsSinceEpoch(0);
 
       final payload = await _buildPayload(lastSync);
       if (payload == null) {
@@ -37,18 +46,17 @@ class GoogleSheetsService {
       }
 
       final response = await _client.post(
-        Uri.parse(webAppUrl),
+        uri,
         body: jsonEncode(payload),
         headers: {'Content-Type': 'text/plain'},
       );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        await prefs.setString(_lastSheetsSyncKey, DateTime.now().toIso8601String());
+        await prefs.setString(
+            _lastSheetsSyncKey, DateTime.now().toIso8601String());
       }
 
-      _log.info(
-        'Google Sheets sync response: ${response.statusCode} ${response.body}',
-      );
+      _log.info('Google Sheets sync response: ${response.statusCode}');
     } catch (e, st) {
       _log.error('Google Sheets sync failed', e, st);
       rethrow;
@@ -110,7 +118,7 @@ class GoogleSheetsService {
 
       final updatedAtStr = s['updatedAt'];
       if (updatedAtStr == null) continue;
-      
+
       final updatedAt = DateTime.parse(updatedAtStr);
       // We sync if the session was UPDATED since the last sync.
       // This includes newly added historical sessions (since their updatedAt will be 'now').
@@ -118,7 +126,7 @@ class GoogleSheetsService {
 
       final sessionDateStr = s['sessionDate'];
       if (sessionDateStr == null) continue;
-      
+
       final sessionDate = DateTime.parse(sessionDateStr);
       final dateStr = dateFormat.format(sessionDate);
       final title = s['title'] ?? 'Untitled';
@@ -140,7 +148,6 @@ class GoogleSheetsService {
             'status': status,
             'late': isLate,
           });
-
         }
       }
     }

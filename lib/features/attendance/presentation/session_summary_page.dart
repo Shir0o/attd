@@ -93,7 +93,7 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
     }
     _markingSession.addListener(_onMarkingSessionChanged);
     debugPrint(
-        'DEBUG: SessionSummaryPage.initState: session=${_currentSession.id}, title=${_currentSession.title}');
+        'DEBUG: SessionSummaryPage.initState: session=${_currentSession.id}');
     _refreshLatest();
     _subscribeToMembers();
     _subscribeToEvents();

@@ -7,13 +7,11 @@ class FirebaseCrashReportingService extends CrashReportingService {
   FirebaseCrashReportingService({
     required super.prefs,
     FirebaseCrashlytics? crashlytics,
-  }) : _crashlytics = crashlytics ?? FirebaseCrashlytics.instance {
-    _applyCollectionState();
-  }
+  }) : _crashlytics = crashlytics ?? FirebaseCrashlytics.instance;
 
   final FirebaseCrashlytics _crashlytics;
 
-  Future<void> _applyCollectionState() async {
+  Future<void> applyCollectionState() async {
     try {
       await _crashlytics.setCrashlyticsCollectionEnabled(isCollectionEnabled);
     } catch (e) {
@@ -24,7 +22,7 @@ class FirebaseCrashReportingService extends CrashReportingService {
   @override
   Future<void> setCollectionEnabled(bool enabled) async {
     await super.setCollectionEnabled(enabled);
-    await _applyCollectionState();
+    await applyCollectionState();
   }
 
   @override

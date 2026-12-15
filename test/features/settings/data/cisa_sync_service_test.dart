@@ -18,7 +18,9 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    test('buildPayload formats recurrence metadata, sessionDate and records properly', () {
+    test(
+        'buildPayload formats recurrence metadata, sessionDate and records properly',
+        () {
       final service = CisaSyncService();
       final event = Event(
         id: 'event-uuid-1',
@@ -122,7 +124,8 @@ void main() {
       expect(payload['records'], isEmpty);
     });
 
-    test('syncSession returns unconfigured when URL or token is missing', () async {
+    test('syncSession returns unconfigured when URL or token is missing',
+        () async {
       final service = CisaSyncService();
       final session = Session(
         id: 's1',
@@ -139,13 +142,16 @@ void main() {
       expect(resultMissingAll.success, isFalse);
       expect(resultMissingAll.errorMessage, contains('configured'));
 
-      await service.saveConfig(cisaSyncUrl: 'https://cisa.tracker.org/intake', cisaSyncToken: '');
+      await service.saveConfig(
+          cisaSyncUrl: 'https://cisa.tracker.org/intake', cisaSyncToken: '');
       final resultMissingToken = await service.syncSession(session: session);
       expect(resultMissingToken.isConfigured, isFalse);
       expect(resultMissingToken.success, isFalse);
     });
 
-    test('syncSession sends POST request with headers and payload on 200/201 response', () async {
+    test(
+        'syncSession sends POST request with headers and payload on 200/201 response',
+        () async {
       await CisaSyncService().saveConfig(
         cisaSyncUrl: 'https://cisa.tracker.org/intake',
         cisaSyncToken: 'secret-token-123',
@@ -184,14 +190,45 @@ void main() {
       expect(result.statusCode, 200);
 
       expect(capturedRequest, isNotNull);
-      expect(capturedRequest!.url.toString(), 'https://cisa.tracker.org/intake');
+      expect(
+          capturedRequest!.url.toString(), 'https://cisa.tracker.org/intake');
       expect(capturedRequest!.method, 'POST');
       expect(capturedRequest!.headers['x-sync-token'], 'secret-token-123');
-      expect(capturedRequest!.headers['content-type'], contains('application/json'));
+      expect(capturedRequest!.headers['content-type'],
+          contains('application/json'));
 
       final body = jsonDecode(capturedRequest!.body) as Map<String, dynamic>;
       expect(body['eventName'], 'Gathering');
       expect((body['records'] as List).length, 1);
+    });
+
+    test('syncSession rejects non-HTTPS URLs without posting', () async {
+      await CisaSyncService().saveConfig(
+        cisaSyncUrl: 'http://cisa.tracker.org/intake',
+        cisaSyncToken: 'token',
+      );
+
+      var requestCount = 0;
+      final client = MockClient((request) async {
+        requestCount++;
+        return http.Response('ok', 200);
+      });
+      final service = CisaSyncService(client: client);
+      final session = Session(
+        id: 's1',
+        title: 'Gathering',
+        sessionDate: DateTime.now(),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        createdBy: 'User',
+        records: [],
+      );
+
+      final result = await service.syncSession(session: session);
+      expect(requestCount, 0);
+      expect(result.success, isFalse);
+      expect(result.isConfigured, isTrue);
+      expect(result.errorMessage, contains('HTTPS'));
     });
 
     test('syncSession handles 401 unauthorized status cleanly', () async {
@@ -250,7 +287,8 @@ void main() {
       expect(result.errorMessage, contains('Server error'));
     });
 
-    test('syncSession is safe offline and catches network socket exceptions', () async {
+    test('syncSession is safe offline and catches network socket exceptions',
+        () async {
       await CisaSyncService().saveConfig(
         cisaSyncUrl: 'https://cisa.tracker.org/intake',
         cisaSyncToken: 'token',
