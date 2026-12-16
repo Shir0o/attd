@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.5](https://github.com/Shir0o/attd/compare/v1.24.4...v1.24.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* **security:** store CISA token in secure storage and align privacy policies ([#387](https://github.com/Shir0o/attd/issues/387)) ([483b2b9](https://github.com/Shir0o/attd/commit/483b2b90b2914f45321f2f735d5594bfe81a9ecb))
+
 ## [1.24.4](https://github.com/Shir0o/attd/compare/v1.24.3...v1.24.4) (2026-12-15)
 
 
