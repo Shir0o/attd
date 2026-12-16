@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/design/app_typography.dart';
 import '../../../core/design/widgets/conv_widgets.dart';
@@ -33,11 +32,11 @@ class _CisaSyncSettingsPageState extends State<CisaSyncSettingsPage> {
   }
 
   Future<void> _loadConfig() async {
-    final prefs = await SharedPreferences.getInstance();
+    final config = await _syncService.loadConfig();
     if (!mounted) return;
     setState(() {
-      _urlController.text = prefs.getString(CisaSyncService.keyCisaSyncUrl) ?? '';
-      _tokenController.text = prefs.getString(CisaSyncService.keyCisaSyncToken) ?? '';
+      _urlController.text = config.cisaSyncUrl;
+      _tokenController.text = config.cisaSyncToken;
       _isLoading = false;
     });
   }

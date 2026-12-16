@@ -11,6 +11,7 @@ import 'package:attendance_tracker/features/hub/data/event_repository.dart';
 import 'package:attendance_tracker/features/hub/domain/event.dart';
 import 'package:attendance_tracker/features/settings/application/developer_unlock.dart';
 import 'package:attendance_tracker/features/settings/data/cisa_sync_service.dart';
+import 'package:attendance_tracker/features/settings/data/cisa_token_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -125,7 +126,7 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({
       CisaSyncService.keyCisaSyncUrl: 'https://cisa.example.org/api/intake',
-      CisaSyncService.keyCisaSyncToken: 'token',
+      CisaTokenStore.legacyPrefsKey: 'token',
     });
     final mockCisaService = _MockCisaSyncService();
     when(() => mockCisaService.close()).thenReturn(null);

@@ -70,8 +70,6 @@ class _SettingsPageState extends State<SettingsPage> {
   final _googleSheetsService = GoogleSheetsService();
   final _sheetsUrlController = TextEditingController();
   final _cisaSyncService = CisaSyncService();
-  final _cisaUrlController = TextEditingController();
-  final _cisaTokenController = TextEditingController();
   bool _isSavingUrl = false;
   bool _isInitialLoading = true;
   bool _isOperating = false;
@@ -181,10 +179,6 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _devUnlocked = devUnlocked;
       _sheetsUrlController.text = prefs.getString('googleSheetsUrl') ?? '';
-      _cisaUrlController.text =
-          prefs.getString(CisaSyncService.keyCisaSyncUrl) ?? '';
-      _cisaTokenController.text =
-          prefs.getString(CisaSyncService.keyCisaSyncToken) ?? '';
       _isInitialLoading = false;
     });
   }
@@ -241,8 +235,6 @@ class _SettingsPageState extends State<SettingsPage> {
     _googleSheetsService.close();
     _sheetsUrlController.dispose();
     _cisaSyncService.close();
-    _cisaUrlController.dispose();
-    _cisaTokenController.dispose();
     super.dispose();
   }
 
@@ -708,14 +700,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                   ),
                                 ),
                               );
-                              final prefs =
-                                  await SharedPreferences.getInstance();
-                              _cisaUrlController.text = prefs.getString(
-                                      CisaSyncService.keyCisaSyncUrl) ??
-                                  '';
-                              _cisaTokenController.text = prefs.getString(
-                                      CisaSyncService.keyCisaSyncToken) ??
-                                  '';
                             },
                           ),
                       ],

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../data/session.dart';
 import '../../hub/domain/event.dart';
+import 'cisa_token_store.dart';
 
 final _log = AppLogger('CisaSync');
 
@@ -37,21 +38,24 @@ class CisaSyncResult {
 }
 
 class CisaSyncService {
-  CisaSyncService({http.Client? client})
+  CisaSyncService({http.Client? client, CisaTokenStore? tokenStore})
       : _client = client ?? http.Client(),
-        _ownsClient = client == null;
+        _ownsClient = client == null,
+        _tokenStore = tokenStore ?? CisaTokenStore();
 
   final http.Client _client;
   final bool _ownsClient;
+  final CisaTokenStore _tokenStore;
 
   static const String keyCisaSyncUrl = 'cisa_sync_url';
-  static const String keyCisaSyncToken = 'cisa_sync_token';
 
+  /// The URL stays in `SharedPreferences`; the token lives in secure storage
+  /// (see [CisaTokenStore]).
   Future<CisaSyncConfig> loadConfig() async {
     final prefs = await SharedPreferences.getInstance();
     return CisaSyncConfig(
       cisaSyncUrl: prefs.getString(keyCisaSyncUrl) ?? '',
-      cisaSyncToken: prefs.getString(keyCisaSyncToken) ?? '',
+      cisaSyncToken: await _tokenStore.read(),
     );
   }
 
@@ -61,7 +65,7 @@ class CisaSyncService {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(keyCisaSyncUrl, cisaSyncUrl.trim());
-    await prefs.setString(keyCisaSyncToken, cisaSyncToken.trim());
+    await _tokenStore.write(cisaSyncToken.trim());
   }
 
   Map<String, dynamic> buildPayload({
