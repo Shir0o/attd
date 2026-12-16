@@ -70,8 +70,7 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
 
   late ActiveRosterIndex _rosterIndex = _buildIndex();
 
-  ActiveRosterIndex _buildIndex() =>
-      ActiveRosterIndex(members: widget.members);
+  ActiveRosterIndex _buildIndex() => ActiveRosterIndex(members: widget.members);
 
   @override
   void didUpdateWidget(AttendanceRosterList oldWidget) {
@@ -178,52 +177,56 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
         .where((m) => roster.getStatus(m) == AttendanceStatus.absent)
         .toList();
 
-    final children = <Widget>[];
-    children.add(
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: ConvSectionLabel(
-          label: 'Marked Present',
-          tone: ConvTone.present,
-        ),
-      ),
-    );
-    for (final m in present) {
-      children.add(
-        _MemberRow(
-          key: ValueKey('present_row_${m.id}'),
-          member: m,
-          isPresent: true,
-          onToggle: (val) => widget.onToggle(m, val),
-          onEdit: widget.onEdit,
-          onRemove: widget.onRemove,
-        ),
-      );
-    }
-    children.add(
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: ConvSectionLabel(
-          label: 'Marked Absent',
-          tone: ConvTone.absent,
-        ),
-      ),
-    );
-    for (final m in absent) {
-      children.add(
-        _MemberRow(
-          key: ValueKey('absent_row_${m.id}'),
-          member: m,
-          isPresent: false,
-          onToggle: (val) => widget.onToggle(m, val),
-          onEdit: widget.onEdit,
-          onRemove: widget.onRemove,
-        ),
-      );
-    }
-
     if (present.isEmpty && absent.isEmpty) {
       return _emptyState(c);
+    }
+
+    final children = <Widget>[];
+    if (present.isNotEmpty) {
+      children.add(
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: ConvSectionLabel(
+            label: 'Marked Present',
+            tone: ConvTone.present,
+          ),
+        ),
+      );
+      for (final m in present) {
+        children.add(
+          _MemberRow(
+            key: ValueKey('present_row_${m.id}'),
+            member: m,
+            isPresent: true,
+            onToggle: (val) => widget.onToggle(m, val),
+            onEdit: widget.onEdit,
+            onRemove: widget.onRemove,
+          ),
+        );
+      }
+    }
+    if (absent.isNotEmpty) {
+      children.add(
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: ConvSectionLabel(
+            label: 'Marked Absent',
+            tone: ConvTone.absent,
+          ),
+        ),
+      );
+      for (final m in absent) {
+        children.add(
+          _MemberRow(
+            key: ValueKey('absent_row_${m.id}'),
+            member: m,
+            isPresent: false,
+            onToggle: (val) => widget.onToggle(m, val),
+            onEdit: widget.onEdit,
+            onRemove: widget.onRemove,
+          ),
+        );
+      }
     }
 
     return ListView.builder(

@@ -85,6 +85,90 @@ void main() {
     expect(find.byKey(const ValueKey('absent_row_c')), findsNothing);
   });
 
+  testWidgets('only Marked Absent header shows when everyone is absent',
+      (tester) async {
+    final session = sessionWith(members: [alice, bob]);
+    await pumpRoster(
+      tester,
+      session: session,
+      members: [alice, bob],
+      toggleLog: <ToggleCall>[],
+    );
+    expect(find.text('MARKED ABSENT'), findsOneWidget);
+    expect(find.text('MARKED PRESENT'), findsNothing);
+    expect(find.byKey(const ValueKey('absent_row_a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('absent_row_b')), findsOneWidget);
+  });
+
+  testWidgets('only Marked Present header shows when everyone is present',
+      (tester) async {
+    final session = sessionWith(
+      members: [alice, bob],
+      seedStatus: AttendanceStatus.present,
+    );
+    await pumpRoster(
+      tester,
+      session: session,
+      members: [alice, bob],
+      toggleLog: <ToggleCall>[],
+    );
+    expect(find.text('MARKED PRESENT'), findsOneWidget);
+    expect(find.text('MARKED ABSENT'), findsNothing);
+    expect(find.byKey(const ValueKey('present_row_a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('present_row_b')), findsOneWidget);
+  });
+
+  testWidgets('search hiding one status section also hides its header',
+      (tester) async {
+    final now = DateTime(2025, 1, 1);
+    final session = Session(
+      id: 's',
+      title: 'Test',
+      sessionDate: now,
+      createdAt: now,
+      updatedAt: now,
+      createdBy: 'User',
+      records: [
+        SessionRecord(
+          memberId: alice.id,
+          attendee: alice.displayName,
+          status: AttendanceStatus.present,
+          recordedAt: now,
+          recordedBy: 'User',
+        ),
+        SessionRecord(
+          memberId: bob.id,
+          attendee: bob.displayName,
+          status: AttendanceStatus.absent,
+          recordedAt: now,
+          recordedBy: 'User',
+        ),
+      ],
+    );
+    await pumpRoster(
+      tester,
+      session: session,
+      members: [alice, bob],
+      toggleLog: <ToggleCall>[],
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('rosterSearchField')),
+      'Alice',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('MARKED PRESENT'), findsOneWidget);
+    expect(find.text('MARKED ABSENT'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('rosterSearchField')),
+      'Bob',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('MARKED ABSENT'), findsOneWidget);
+    expect(find.text('MARKED PRESENT'), findsNothing);
+  });
+
   testWidgets('is always grouped by status, with no grouping toggle',
       (tester) async {
     final now = DateTime(2025, 1, 1);
@@ -274,7 +358,7 @@ void main() {
             child: AttendanceRosterList(
               session: sessionWith(members: [alice]),
               members: [alice],
-                      onToggle: (m, p) async {},
+              onToggle: (m, p) async {},
             ),
           ),
         ),
@@ -295,8 +379,7 @@ void main() {
 
   group('rows at large text', () {
     for (final scale in [1.3, 2.0]) {
-      testWidgets(
-          'row with name, toggle and more control fits at ${scale}x',
+      testWidgets('row with name, toggle and more control fits at ${scale}x',
           (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
