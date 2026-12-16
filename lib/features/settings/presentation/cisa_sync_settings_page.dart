@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/app_typography.dart';
 import '../../../core/design/widgets/conv_widgets.dart';
 import '../data/cisa_sync_service.dart';
+import '../data/cisa_token_store.dart';
 
 class CisaSyncSettingsPage extends StatefulWidget {
   const CisaSyncSettingsPage({
@@ -23,6 +24,7 @@ class _CisaSyncSettingsPageState extends State<CisaSyncSettingsPage> {
   bool _isSaving = false;
   bool _obscureToken = true;
   bool _isLoading = true;
+  CisaTokenStatus _tokenStatus = CisaTokenStatus.ok;
 
   @override
   void initState() {
@@ -37,19 +39,53 @@ class _CisaSyncSettingsPageState extends State<CisaSyncSettingsPage> {
     setState(() {
       _urlController.text = config.cisaSyncUrl;
       _tokenController.text = config.cisaSyncToken;
+      _tokenStatus = config.tokenStatus;
       _isLoading = false;
     });
   }
 
-  Future<void> _saveConfig() async {
+  Future<void> _saveUrl() async {
     setState(() => _isSaving = true);
-    await _syncService.saveConfig(
-      cisaSyncUrl: _urlController.text,
-      cisaSyncToken: _tokenController.text,
-    );
+    await _syncService.saveUrl(_urlController.text);
     if (!mounted) return;
     setState(() => _isSaving = false);
   }
+
+  /// Saves only when the token field itself changed. If the stored token
+  /// could not be read, the field does not reflect it, so nothing is saved.
+  Future<void> _saveToken() async {
+    if (_tokenStatus == CisaTokenStatus.unavailable) return;
+    setState(() {
+      _isSaving = true;
+      _tokenStatus = CisaTokenStatus.ok;
+    });
+    String? error;
+    try {
+      await _syncService.saveToken(_tokenController.text);
+    } on CisaTokenClearException {
+      error = 'Could not remove the Sync Token from secure storage. '
+          'Try clearing it again.';
+    } catch (_) {
+      error = 'Could not save the Sync Token.';
+    }
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+    }
+  }
+
+  String? get _tokenMessage => switch (_tokenStatus) {
+        CisaTokenStatus.unavailable =>
+          'Could not read the saved token from secure storage. '
+              'Reopen this page to try again.',
+        CisaTokenStatus.lost =>
+          'The saved token could not be recovered from secure storage. '
+              'Enter it again.',
+        CisaTokenStatus.ok => null,
+      };
 
   @override
   void dispose() {
@@ -128,7 +164,7 @@ class _CisaSyncSettingsPageState extends State<CisaSyncSettingsPage> {
                                   tooltip: 'Clear URL',
                                   onPressed: () {
                                     _urlController.clear();
-                                    _saveConfig();
+                                    _saveUrl();
                                   },
                                 ),
                               if (_isSaving)
@@ -143,16 +179,20 @@ class _CisaSyncSettingsPageState extends State<CisaSyncSettingsPage> {
                             ],
                           ),
                         ),
-                        onChanged: (_) => _saveConfig(),
+                        onChanged: (_) => _saveUrl(),
                       ),
                       const SizedBox(height: 16),
                       TextField(
                         key: const ValueKey('cisa_sync_token_field'),
                         controller: _tokenController,
                         obscureText: _obscureToken,
+                        readOnly:
+                            _tokenStatus == CisaTokenStatus.unavailable,
                         decoration: InputDecoration(
                           labelText: 'Sync Token',
                           hintText: 'Secret Sync Token',
+                          errorText: _tokenMessage,
+                          errorMaxLines: 3,
                           border: const OutlineInputBorder(),
                           suffixIcon: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -169,19 +209,20 @@ class _CisaSyncSettingsPageState extends State<CisaSyncSettingsPage> {
                                   });
                                 },
                               ),
-                              if (_tokenController.text.isNotEmpty)
+                              if (_tokenController.text.isNotEmpty &&
+                                  _tokenStatus != CisaTokenStatus.unavailable)
                                 IconButton(
                                   icon: const Icon(Icons.clear, size: 20),
                                   tooltip: 'Clear Token',
                                   onPressed: () {
                                     _tokenController.clear();
-                                    _saveConfig();
+                                    _saveToken();
                                   },
                                 ),
                             ],
                           ),
                         ),
-                        onChanged: (_) => _saveConfig(),
+                        onChanged: (_) => _saveToken(),
                       ),
                     ],
                   ),

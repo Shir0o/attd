@@ -894,7 +894,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                               context,
                                               Icons.bug_report_outlined,
                                               'Opt-In Crash Diagnostics',
-                                              'Crash and error reports go to Firebase Crashlytics (Google) only if you agree. They include error details, the app version and device model, never names, emails, rosters or tokens. Change this any time under Privacy.',
+                                              'Crash and error reports go to Firebase Crashlytics (Google) only if you agree. They include error details, the app version and device model; the app does not attach names, emails, rosters or tokens. Change this any time under Privacy.',
                                             ),
                                             _buildPolicyPoint(
                                               context,
@@ -918,7 +918,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                               context,
                                               Icons.key_outlined,
                                               'Stored Credentials',
-                                              'The CISA sync token is kept in your device\'s secure storage (Keychain or Keystore), and Google sign-in is handled by Google. Exports and backups never include them.',
+                                              'The CISA sync token is kept in your device\'s secure storage (Keychain or Keystore) when it is available, and Google sign-in is handled by Google. App exports and backups do not include them.',
                                             ),
                                             _buildPolicyPoint(
                                               context,

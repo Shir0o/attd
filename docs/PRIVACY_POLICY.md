@@ -57,9 +57,9 @@ The repository includes an optional connector (a remote Model Context Protocol s
 
 ## 3. How Credentials Are Stored
 - **Google sign-in:** handled by Google Sign-In and your device's operating system; the app does not store your Google password.
-- **CISA sync token:** stored in the device's secure storage (the iOS Keychain, kept on this device only, or Android Keystore-backed encrypted storage), not in plain app settings. Clearing the token in Settings deletes it. Tokens saved by older versions are moved into secure storage automatically.
+- **CISA sync token:** stored in the device's secure storage (the iOS Keychain, kept on this device only, or Android Keystore-backed encrypted storage) rather than in plain app settings. If secure storage cannot be written, the app keeps the token in its settings on the device so sync keeps working, and moves it into secure storage on a later try. Tokens saved by older versions are moved into secure storage automatically. If Android's secure storage key stops working (which can happen after some device security changes), the app resets that storage and asks you to enter the token again. Clearing the token in Settings deletes it, and the app tells you if it could not.
 - **Apps Script URL and other settings:** stored in the app's settings on your device.
-- **Device backups:** on Android, the app opts out of Android's automatic cloud and device-transfer backups, so its data and settings are not copied into those backups.
+- **Device backups:** on Android, the app opts out of Android's automatic cloud and device-transfer backups, so its data and settings are not copied into those backups. On iOS, iCloud and computer backups include the app's data and settings, including the Apps Script URL; backups made before this version may also include the CISA sync token in plain form. The Keychain copy of the token is tied to this device and is not restored onto a different device.
 
 ## 4. Sharing and Sale of Personal Information
 We **do not sell or share** personal information, as those terms are defined in the California Consumer Privacy Act (CCPA, as amended by the CPRA), and we do not use it for targeted advertising or profiling. Personal information leaves your device only:
@@ -68,7 +68,7 @@ We **do not sell or share** personal information, as those terms are defined in 
 - to Google (Firebase Crashlytics) as our service provider, only if you opt in to crash diagnostics.
 
 ## 5. Data Retention & Deletion
-- **Local data:** stays on your device until you delete it. You can delete individual records in the app, or delete all app data by clearing the app's storage in your device settings or uninstalling the app.
+- **Local data:** stays on your device until you delete it. You can delete individual records in the app, or delete all app data by clearing the app's storage in your device settings or uninstalling the app. On iOS, the Keychain can keep the CISA sync token after the app is uninstalled; the app deletes it the first time it is opened after being installed again. To remove it without reinstalling, clear the token in Settings before uninstalling.
 - **Drive data:** turn off Drive sync or sign out in Settings, then delete the **Attendance Tracker Data** folder from your Google Drive and empty the trash. You can also remove the app's access in your Google Account's security settings.
 - **Apps Script and CISA data:** stored in systems you control; delete it there.
 - **Crash diagnostics:** turn off **Anonymous Crash Diagnostics** in Settings to stop sending reports. Firebase Crashlytics keeps crash reports for 90 days. To ask us to delete reports sooner, contact us below.
