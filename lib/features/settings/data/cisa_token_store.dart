@@ -57,8 +57,10 @@ class CisaTokenClearException implements Exception {
 class CisaTokenStore {
   CisaTokenStore({
     FlutterSecureStorage? secureStorage,
+    Future<SharedPreferences> Function()? sharedPreferences,
     this.timeout = const Duration(seconds: 10),
-  }) : _secure = secureStorage ?? defaultSecureStorage;
+  })  : _secure = secureStorage ?? defaultSecureStorage,
+        _sharedPreferences = sharedPreferences ?? SharedPreferences.getInstance;
 
   static const FlutterSecureStorage defaultSecureStorage = FlutterSecureStorage(
     // `*_this_device` keeps the Keychain item out of iCloud Keychain and
@@ -88,6 +90,8 @@ class CisaTokenStore {
   static const String savedFlagKey = 'cisa_sync_token_in_secure_storage';
 
   final FlutterSecureStorage _secure;
+
+  final Future<SharedPreferences> Function() _sharedPreferences;
 
   /// Limit for each secure storage call.
   final Duration timeout;
@@ -140,7 +144,7 @@ class CisaTokenStore {
   ///
   /// Migrates a token left in `SharedPreferences` by an older version.
   Future<CisaTokenRead> read() => _serialized(() async {
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = await _sharedPreferences();
         final legacy = prefs.getString(legacyPrefsKey);
 
         String? secured;
@@ -202,7 +206,7 @@ class CisaTokenStore {
   /// Stores [token]. An empty token clears it from both stores and throws
   /// [CisaTokenClearException] if the secure copy could not be deleted.
   Future<void> write(String token) => _serialized(() async {
-        final prefs = await SharedPreferences.getInstance();
+        final prefs = await _sharedPreferences();
         if (token.isEmpty) {
           await _clear(prefs);
           return;
@@ -236,7 +240,7 @@ class CisaTokenStore {
   /// Throws [CisaTokenClearException] if the secure copy could not be
   /// deleted; an empty legacy value is left behind so the next read retries.
   Future<void> clear() => _serialized(() async {
-        await _clear(await SharedPreferences.getInstance());
+        await _clear(await _sharedPreferences());
       });
 
   Future<void> _clear(SharedPreferences prefs) async {
