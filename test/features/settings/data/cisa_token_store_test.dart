@@ -77,6 +77,42 @@ class _FakeSecureStorage extends Fake implements FlutterSecureStorage {
   }
 }
 
+/// In-memory preferences whose remove() can report failure without removing
+/// the value, as a platform store may.
+class _FakePrefs extends Fake implements SharedPreferences {
+  _FakePrefs(this.values);
+
+  final Map<String, Object> values;
+
+  /// remove() returns false and leaves the value in place.
+  bool failRemove = false;
+
+  @override
+  String? getString(String key) => values[key] as String?;
+
+  @override
+  bool? getBool(String key) => values[key] as bool?;
+
+  @override
+  Future<bool> setString(String key, String value) async {
+    values[key] = value;
+    return true;
+  }
+
+  @override
+  Future<bool> setBool(String key, bool value) async {
+    values[key] = value;
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    if (failRemove) return false;
+    values.remove(key);
+    return true;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -301,6 +337,26 @@ void main() {
 
       expect(secure.data[secureKey], 'new-token');
       expect(await legacyValue(), isNull);
+    });
+
+    test('a failed legacy remove after a save cannot bring the old token back',
+        () async {
+      final prefs = _FakePrefs({marker: true, legacyKey: 'old-token'})
+        ..failRemove = true;
+      final secure = _FakeSecureStorage();
+      CisaTokenStore store() => CisaTokenStore(
+            secureStorage: secure,
+            sharedPreferences: () async => prefs,
+          );
+
+      await store().write('new-token');
+
+      expect(secure.data[secureKey], 'new-token');
+      // The stale legacy copy was overwritten when remove() failed.
+      expect(prefs.values[legacyKey], 'new-token');
+
+      // A fresh store stands in for the next app launch.
+      expect((await store().read()).token, 'new-token');
     });
 
     test('write keeps the token in the legacy store if secure storage fails',
