@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.6](https://github.com/Shir0o/attd/compare/v1.24.5...v1.24.6) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ui:** hide empty status section headers in roster list ([#389](https://github.com/Shir0o/attd/issues/389)) ([8131bc6](https://github.com/Shir0o/attd/commit/8131bc6706e901cbfe94ca0a59b511c38fcc611e))
+
 ## [1.24.5](https://github.com/Shir0o/attd/compare/v1.24.4...v1.24.5) (2026-12-16)
 
 

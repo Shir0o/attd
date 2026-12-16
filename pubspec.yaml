@@ -1,6 +1,6 @@
 name: attendance_tracker
 description: A simple, privacy-focused attendance tracking application.
-version: 1.24.5
+version: 1.24.6
 environment:
   sdk: '>=3.5.0 <4.0.0'
 dependencies:
