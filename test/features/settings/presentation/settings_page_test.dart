@@ -839,7 +839,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Local-First Storage'), findsOneWidget);
-    expect(find.text('No Diagnostic Tracking'), findsOneWidget);
+    expect(find.text('Opt-In Crash Diagnostics'), findsOneWidget);
   });
 
   testWidgets('Version History tile navigates', (tester) async {

@@ -4,6 +4,7 @@ import 'package:attendance_tracker/features/attendance/models/member.dart';
 import 'package:attendance_tracker/features/settings/application/theme_controller.dart';
 import 'package:attendance_tracker/features/settings/application/developer_unlock.dart';
 import 'package:attendance_tracker/features/settings/data/cisa_sync_service.dart';
+import 'package:attendance_tracker/features/settings/data/cisa_token_store.dart';
 import 'package:attendance_tracker/features/settings/data/drive_service.dart';
 import 'package:attendance_tracker/features/settings/data/local_backup_service.dart';
 import 'package:attendance_tracker/features/settings/presentation/settings_page.dart';
@@ -14,6 +15,7 @@ import 'package:attendance_tracker/data/session.dart';
 import 'package:attendance_tracker/data/session_record.dart';
 import 'package:attendance_tracker/data/session_version.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mocktail/mocktail.dart';
@@ -133,9 +135,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('SettingsPage renders CISA Campus Tracker section and saves URL and Token', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({
       CisaSyncService.keyCisaSyncUrl: 'https://cisa.example.org/api/intake',
-      CisaSyncService.keyCisaSyncToken: 'existing-secret-token',
+      // A token left in plain prefs by an older version.
+      CisaTokenStore.legacyPrefsKey: 'existing-secret-token',
       // The integration settings sit behind the version tap; this test is
       // about the settings screen itself.
       DeveloperUnlock.prefsKey: true,
@@ -189,7 +193,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(prefs.getString(CisaSyncService.keyCisaSyncUrl), 'https://cisa.updated.org/webhook');
-    expect(prefs.getString(CisaSyncService.keyCisaSyncToken), 'new-token-456');
+    // The token is saved to secure storage only; the legacy copy is gone.
+    expect(prefs.getString(CisaTokenStore.legacyPrefsKey), isNull);
+    expect(
+      await const FlutterSecureStorage().read(key: CisaTokenStore.secureKey),
+      'new-token-456',
+    );
   });
 
   testWidgets('hides the CISA integration until the version number is tapped seven times', (tester) async {

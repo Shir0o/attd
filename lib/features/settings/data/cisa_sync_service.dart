@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../data/session.dart';
 import '../../hub/domain/event.dart';
+import 'cisa_token_store.dart';
 
 final _log = AppLogger('CisaSync');
 
@@ -13,10 +14,14 @@ class CisaSyncConfig {
   const CisaSyncConfig({
     required this.cisaSyncUrl,
     required this.cisaSyncToken,
+    this.tokenStatus = CisaTokenStatus.ok,
   });
 
   final String cisaSyncUrl;
   final String cisaSyncToken;
+
+  /// Whether [cisaSyncToken] could be read from secure storage.
+  final CisaTokenStatus tokenStatus;
 
   bool get isConfigured =>
       cisaSyncUrl.trim().isNotEmpty && cisaSyncToken.trim().isNotEmpty;
@@ -37,31 +42,45 @@ class CisaSyncResult {
 }
 
 class CisaSyncService {
-  CisaSyncService({http.Client? client})
+  CisaSyncService({http.Client? client, CisaTokenStore? tokenStore})
       : _client = client ?? http.Client(),
-        _ownsClient = client == null;
+        _ownsClient = client == null,
+        _tokenStore = tokenStore ?? CisaTokenStore();
 
   final http.Client _client;
   final bool _ownsClient;
+  final CisaTokenStore _tokenStore;
 
   static const String keyCisaSyncUrl = 'cisa_sync_url';
-  static const String keyCisaSyncToken = 'cisa_sync_token';
 
+  /// The URL stays in `SharedPreferences`; the token lives in secure storage
+  /// (see [CisaTokenStore]).
   Future<CisaSyncConfig> loadConfig() async {
     final prefs = await SharedPreferences.getInstance();
+    final token = await _tokenStore.read();
     return CisaSyncConfig(
       cisaSyncUrl: prefs.getString(keyCisaSyncUrl) ?? '',
-      cisaSyncToken: prefs.getString(keyCisaSyncToken) ?? '',
+      cisaSyncToken: token.token,
+      tokenStatus: token.status,
     );
   }
+
+  Future<void> saveUrl(String cisaSyncUrl) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(keyCisaSyncUrl, cisaSyncUrl.trim());
+  }
+
+  /// Stores the token in secure storage. An empty token clears it; that throws
+  /// [CisaTokenClearException] if the secure copy could not be deleted.
+  Future<void> saveToken(String cisaSyncToken) =>
+      _tokenStore.write(cisaSyncToken.trim());
 
   Future<void> saveConfig({
     required String cisaSyncUrl,
     required String cisaSyncToken,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(keyCisaSyncUrl, cisaSyncUrl.trim());
-    await prefs.setString(keyCisaSyncToken, cisaSyncToken.trim());
+    await saveUrl(cisaSyncUrl);
+    await saveToken(cisaSyncToken);
   }
 
   Map<String, dynamic> buildPayload({
@@ -113,6 +132,24 @@ class CisaSyncService {
     Event? event,
   }) async {
     final config = await loadConfig();
+    switch (config.tokenStatus) {
+      case CisaTokenStatus.unavailable:
+        return const CisaSyncResult(
+          success: false,
+          isConfigured: true,
+          errorMessage:
+              'Could not read the CISA Sync Token from secure storage. Try again.',
+        );
+      case CisaTokenStatus.lost:
+        return const CisaSyncResult(
+          success: false,
+          isConfigured: false,
+          errorMessage:
+              'The saved CISA Sync Token could not be recovered. Enter it again in Settings.',
+        );
+      case CisaTokenStatus.ok:
+        break;
+    }
     if (!config.isConfigured) {
       return const CisaSyncResult(
         success: false,

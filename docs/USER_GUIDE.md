@@ -47,6 +47,6 @@ Get your data into external tools for deeper analysis.
 - **Google Sheets Sync**: Direct integration that pushes attendance records to a specified Google Sheet.
 
 ## Privacy & Security
-- **No Third-Party Servers**: Your data is stored on your device and in your private Google Drive folder.
-- **Minimum Permissions**: The app only asks for the `drive.appdata` scope, meaning it cannot see any other files in your Drive.
+- **No App Server**: Your data is stored on your device and, if you turn on sync, in a folder in your own Google Drive. Optional integrations (Apps Script, CISA tracker, Claude connector) send data only to destinations you set up, and crash reports go to Firebase Crashlytics only if you opt in. See the [Privacy Policy](./PRIVACY_POLICY.md).
+- **Minimum Permissions**: The app only asks for the `drive.file` scope, meaning it can only see the files and folders it created in your Drive.
 - **GDPR Ready**: Local control over data and easy export/deletion options.
