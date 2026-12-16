@@ -888,36 +888,48 @@ class _SettingsPageState extends State<SettingsPage> {
                                               context,
                                               Icons.storage,
                                               'Local-First Storage',
-                                              'All your attendance records, member lists, and event configurations are stored locally on your device database. We do not maintain any central servers to store your information.',
+                                              'Your attendance records, member lists and events are stored on your device. We do not run a server that stores your attendance data.',
                                             ),
                                             _buildPolicyPoint(
                                               context,
                                               Icons.bug_report_outlined,
-                                              'No Diagnostic Tracking',
-                                              'This app runs 100% locally and does not send crash logs, error reports, or telemetry data to any third-party services.',
+                                              'Opt-In Crash Diagnostics',
+                                              'Crash and error reports go to Firebase Crashlytics (Google) only if you agree. They include error details, the app version and device model, never names, emails, rosters or tokens. Change this any time under Privacy.',
                                             ),
                                             _buildPolicyPoint(
                                               context,
                                               Icons.cloud_off,
-                                              'No Advertising Tracking',
-                                              'We do not use any advertising identifiers or tracking pixels. Your usage of the app for any purpose other than technical stability is completely private and anonymous.',
+                                              'No Ads or Tracking',
+                                              'No advertising identifiers, analytics or tracking. We do not sell or share personal information.',
                                             ),
                                             _buildPolicyPoint(
                                               context,
                                               Icons.folder_shared,
-                                              'User-Controlled Sync',
-                                              'Google Drive Sync uses your personal Google account storage only. The app only accesses its own dedicated folder and does not see other files in your Drive.',
+                                              'Syncs You Choose',
+                                              'Google Drive sync uses the drive.file scope, so the app only sees files it created. Apps Script, CISA tracker and Claude connector sync send data only to destinations you set up, over HTTPS.',
                                             ),
                                             _buildPolicyPoint(
                                               context,
-                                              Icons.visibility_off,
-                                              'Developer Access',
-                                              'The application developers have no technical means to access, view, or modify your attendance data. All synchronization and backups are encrypted via your Google account.',
+                                              Icons.archive_outlined,
+                                              'Plain Backups and Exports',
+                                              'Backup ZIPs, Drive snapshots, reports and handoff files are not encrypted by the app. Anyone with the file can read it, so keep them somewhere safe.',
+                                            ),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.key_outlined,
+                                              'Stored Credentials',
+                                              'The CISA sync token is kept in your device\'s secure storage (Keychain or Keystore), and Google sign-in is handled by Google. Exports and backups never include them.',
+                                            ),
+                                            _buildPolicyPoint(
+                                              context,
+                                              Icons.gavel_outlined,
+                                              'Your Rights',
+                                              'You can view, export, correct and delete your data in the app and your Google Drive. California residents have additional rights under the CCPA; the full Privacy Policy in the app\'s repository explains how to use them.',
                                             ),
                                             const SizedBox(height: 48),
                                             Center(
                                               child: Text(
-                                                'Effective Date: April 2, 2026',
+                                                'Effective Date: December 16, 2026',
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .bodySmall

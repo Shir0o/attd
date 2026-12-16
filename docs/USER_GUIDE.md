@@ -48,5 +48,5 @@ Get your data into external tools for deeper analysis.
 
 ## Privacy & Security
 - **No Third-Party Servers**: Your data is stored on your device and in your private Google Drive folder.
-- **Minimum Permissions**: The app only asks for the `drive.appdata` scope, meaning it cannot see any other files in your Drive.
+- **Minimum Permissions**: The app only asks for the `drive.file` scope, meaning it can only see the files and folders it created in your Drive.
 - **GDPR Ready**: Local control over data and easy export/deletion options.
