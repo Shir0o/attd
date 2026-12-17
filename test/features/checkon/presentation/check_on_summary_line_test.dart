@@ -19,6 +19,7 @@ Future<void> _pumpSummary(
   WidgetTester tester, {
   required Map<Member, String> patterns,
   bool withRepos = true,
+  bool showCheckOn = true,
 }) async {
   final members = [_ann, _bob, _cat];
   final sessions = checkOnSessions(patterns);
@@ -34,6 +35,7 @@ Future<void> _pumpSummary(
         eventRepository: withRepos ? FakeCheckOnEventRepository([event]) : null,
         event: event,
         disableAnimations: true,
+        showCheckOn: showCheckOn,
       ),
     ),
   );
@@ -74,6 +76,17 @@ void main() {
     await _pumpSummary(
       tester,
       patterns: {_ann: 'xxxxxxx', _bob: 'xxxxxxx', _cat: 'xxxxxxx'},
+    );
+    expect(find.byKey(_lineKey), findsNothing);
+    expect(find.textContaining('to check on'), findsNothing);
+  });
+
+  testWidgets('is absent when the summary is opened from event history',
+      (tester) async {
+    await _pumpSummary(
+      tester,
+      patterns: {_ann: 'xx.....', _bob: 'xxxx...', _cat: 'xxxxxxx'},
+      showCheckOn: false,
     );
     expect(find.byKey(_lineKey), findsNothing);
     expect(find.textContaining('to check on'), findsNothing);

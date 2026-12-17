@@ -350,6 +350,7 @@ class _EventHistoryPageState extends State<EventHistoryPage> {
                                             driveService: widget.driveService,
                                             disableAnimations:
                                                 widget.disableAnimations,
+                                            showCheckOn: false,
                                           ),
                                         ),
                                       );

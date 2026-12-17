@@ -30,6 +30,7 @@ class SessionSummaryPage extends StatefulWidget {
     this.cisaSyncService,
     this.disableAnimations = false,
     this.markingSession,
+    this.showCheckOn = true,
   });
 
   final Session session;
@@ -42,6 +43,11 @@ class SessionSummaryPage extends StatefulWidget {
   final CisaSyncService? cisaSyncService;
   final bool disableAnimations;
   final AttendanceMarkingSession? markingSession;
+
+  /// Whether to show the "people to check on" line. Off when the summary is
+  /// opened from event history, where the line would repeat the same count
+  /// on every past session.
+  final bool showCheckOn;
 
   @override
   State<SessionSummaryPage> createState() => _SessionSummaryPageState();
@@ -469,7 +475,8 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (_currentEvent != null &&
+                  if (widget.showCheckOn &&
+                      _currentEvent != null &&
                       widget.eventRepository != null &&
                       widget.attendanceRepository != null)
                     CheckOnSummaryLine(

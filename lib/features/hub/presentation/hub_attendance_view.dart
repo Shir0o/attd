@@ -91,18 +91,34 @@ class _HubAttendanceViewState extends State<HubAttendanceView> {
   List<Event> _events = [];
   List<Session> _sessions = [];
   StreamSubscription? _dataSubscription;
+  StreamSubscription? _sessionsSubscription;
 
   @override
   void initState() {
     super.initState();
     _refreshData();
     _subscribeToData();
+    _subscribeToSessions();
   }
 
   @override
   void dispose() {
     _dataSubscription?.cancel();
+    _sessionsSubscription?.cancel();
     super.dispose();
+  }
+
+  /// Reloads sessions whenever the repository reports a change. Backing out
+  /// of the marking grid without marking discards the new empty session in
+  /// the background, after the hub has already refreshed, so without this the
+  /// event would keep showing as marked until the next manual refresh.
+  void _subscribeToSessions() {
+    _sessionsSubscription?.cancel();
+    _sessionsSubscription =
+        widget.sessionRepository.streamSessions().listen((_) async {
+      final sessions = await widget.sessionRepository.loadSessions();
+      if (mounted) setState(() => _sessions = sessions);
+    });
   }
 
   void _subscribeToData() {
