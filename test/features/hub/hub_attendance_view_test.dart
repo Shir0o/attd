@@ -139,8 +139,13 @@ class FakeSessionRepository extends SessionRepository {
     return sessions;
   }
 
+  final sessionsController = StreamController<List<Session>>.broadcast();
+
   @override
-  Stream<List<Session>> streamSessions() => Stream.value(sessions);
+  Stream<List<Session>> streamSessions() async* {
+    yield sessions;
+    yield* sessionsController.stream;
+  }
 
   @override
   Future<Session?> findSessionById(String id) async {
@@ -814,6 +819,47 @@ void main() {
       isTrue,
       reason: 'Expected an inline Marked status, got: $texts',
     );
+  });
+
+  testWidgets(
+      'a session discarded after the hub refreshed stops showing as Marked',
+      (tester) async {
+    final now = DateTime.now();
+    final notTodayDay =
+        DateFormat('EEEE').format(now.subtract(const Duration(days: 1)));
+    final event = Event(
+      id: 'event-past',
+      title: 'Past Service',
+      time: const TimeOfDay(hour: 9, minute: 0),
+      frequency: 'Weekly',
+      repeatingDays: [notTodayDay],
+      createdAt: now.subtract(const Duration(days: 30)),
+    );
+    sessionRepository.sessions = [
+      Session(
+        id: 'session-empty',
+        eventId: 'event-past',
+        title: 'Past Service',
+        sessionDate: now.subtract(const Duration(days: 1)),
+        records: const [],
+        createdAt: now,
+        updatedAt: now,
+        createdBy: 'user',
+      ),
+    ];
+
+    await pumpView(tester);
+    eventRepository.emit([event]);
+    await tester.pumpAndSettle();
+    expect(find.text('Marked'), findsWidgets);
+
+    // Backing out of the grid unmarked discards the empty session in the
+    // background; the repository then reports the change.
+    sessionRepository.sessions = [];
+    sessionRepository.sessionsController.add([]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marked'), findsNothing);
   });
 
   testWidgets('legacy session without eventId matches by title in the card list',
