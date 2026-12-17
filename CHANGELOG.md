@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.7](https://github.com/Shir0o/attd/compare/v1.24.6...v1.24.7) (2026-12-17)
+
+
+### Bug Fixes
+
+* hide check-on line in event history and refresh hub after discard ([#394](https://github.com/Shir0o/attd/issues/394)) ([dce472a](https://github.com/Shir0o/attd/commit/dce472a0a0e50cd8cbeedf038c2a9f14da913d40))
+
 ## [1.24.6](https://github.com/Shir0o/attd/compare/v1.24.5...v1.24.6) (2026-12-16)
 
 
