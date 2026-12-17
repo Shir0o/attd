@@ -110,4 +110,47 @@ void main() {
     expect(mockUrlLauncher.url, contains('mailto:'));
     expect(mockUrlLauncher.url, contains('subject=Attendance%20Tracker%20Feedback'));
   });
+
+  testWidgets('Privacy Policy sheet link opens the hosted policy', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          themeController: themeController,
+          driveService: driveService,
+          localBackupService: localBackupService,
+          attendanceRepository: attendanceRepo,
+          eventRepository: eventRepo,
+          sessionRepository: sessionRepo,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final privacyTile = find.text('Privacy Policy');
+    await tester.dragUntilVisible(
+      privacyTile,
+      find.byType(ListView),
+      const Offset(0, -400),
+    );
+    await tester.ensureVisible(privacyTile);
+    await tester.pumpAndSettle();
+    await tester.tap(privacyTile);
+    await tester.pumpAndSettle();
+
+    final linkButton = find.byKey(const ValueKey('privacy_policy_link'));
+    await tester.dragUntilVisible(
+      linkButton,
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    await tester.ensureVisible(linkButton);
+    await tester.pumpAndSettle();
+    await tester.tap(linkButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      mockUrlLauncher.url,
+      'https://shir0o.github.io/attd/PRIVACY_POLICY.html',
+    );
+  });
 }

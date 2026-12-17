@@ -10,11 +10,13 @@ import 'package:share_plus/share_plus.dart';
 void main() {
   late Directory tempDir;
   late List<XFile> sharedFiles;
+  late List<int>? sharedBytes;
   late String? sharedText;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('local_backup_service_');
     sharedFiles = [];
+    sharedBytes = null;
     sharedText = null;
   });
 
@@ -24,12 +26,14 @@ void main() {
     }
   });
 
-  LocalBackupService service() {
+  LocalBackupService service({Directory? tempDirectory}) {
     return LocalBackupService(
       documentsDirectoryProvider: () async => tempDir,
+      tempDirectoryProvider: () async => tempDirectory ?? tempDir,
       shareFiles: (files, {text}) async {
         sharedFiles = files;
         sharedText = text;
+        sharedBytes = await File(files.single.path).readAsBytes();
         return const ShareResult('success', ShareResultStatus.success);
       },
     );
@@ -38,10 +42,12 @@ void main() {
   LocalBackupService serviceWithShareText(LocalBackupShareText shareText) {
     return LocalBackupService(
       documentsDirectoryProvider: () async => tempDir,
+      tempDirectoryProvider: () async => tempDir,
       shareText: shareText,
       shareFiles: (files, {text}) async {
         sharedFiles = files;
         sharedText = text;
+        sharedBytes = await File(files.single.path).readAsBytes();
         return const ShareResult('success', ShareResultStatus.success);
       },
     );
@@ -58,10 +64,43 @@ void main() {
     expect(sharedFiles, hasLength(1));
     expect(p.basename(sharedFiles.single.path), 'attendance_backup.zip');
 
-    final bytes = await File(sharedFiles.single.path).readAsBytes();
-    final archive = ZipDecoder().decodeBytes(bytes);
+    final archive = ZipDecoder().decodeBytes(sharedBytes!);
     expect(archive.files.map((file) => file.name), contains('sessions.json'));
     expect(archive.files.map((file) => file.name), contains('families.json'));
+    // No plaintext ZIP stays behind after sharing.
+    expect(File(sharedFiles.single.path).existsSync(), isFalse);
+  });
+
+  test('createBackup writes the ZIP to temporary storage, not documents',
+      () async {
+    final tempDir_ = await Directory.systemTemp.createTemp('backup_tmp_');
+    addTearDown(() async {
+      if (await tempDir_.exists()) await tempDir_.delete(recursive: true);
+    });
+    await File(p.join(tempDir.path, 'sessions.json')).writeAsString('[]');
+
+    await service(tempDirectory: tempDir_).createBackup();
+
+    expect(sharedFiles.single.path, startsWith(tempDir_.path));
+    expect(
+      File(p.join(tempDir.path, 'attendance_backup.zip')).existsSync(),
+      isFalse,
+    );
+    expect(Directory(tempDir_.path).listSync(), isEmpty);
+  });
+
+  test('createBackup removes the ZIP even when sharing throws', () async {
+    await File(p.join(tempDir.path, 'sessions.json')).writeAsString('[]');
+    final service = LocalBackupService(
+      documentsDirectoryProvider: () async => tempDir,
+      tempDirectoryProvider: () async => tempDir,
+      shareFiles: (files, {text}) async => throw StateError('share failed'),
+    );
+
+    await expectLater(service.createBackup(), throwsStateError);
+
+    expect(File(p.join(tempDir.path, 'attendance_backup.zip')).existsSync(),
+        isFalse);
   });
 
   test('createBackup uses injected share text', () async {

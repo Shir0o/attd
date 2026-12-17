@@ -60,11 +60,18 @@ class HandoffSharer {
       await dir.delete(recursive: true);
     }
     await dir.create(recursive: true);
-    final path = p.join(dir.path, p.basename(fileName));
-    await File(path).writeAsBytes(bytes, flush: true);
-    await _shareFiles(
-      [XFile(path, mimeType: handoffMimeType, name: p.basename(fileName))],
-      text: text,
-    );
+    final file = File(p.join(dir.path, p.basename(fileName)));
+    await file.writeAsBytes(bytes, flush: true);
+    try {
+      await _shareFiles(
+        [XFile(file.path, mimeType: handoffMimeType, name: p.basename(fileName))],
+        text: text,
+      );
+    } finally {
+      // Do not leave roster data behind once sharing has returned.
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
   }
 }

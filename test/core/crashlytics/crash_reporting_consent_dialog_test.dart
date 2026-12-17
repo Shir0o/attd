@@ -33,7 +33,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Help improve Attendance?'), findsOneWidget);
-      expect(find.textContaining('Send anonymous crash diagnostics'), findsOneWidget);
+      expect(find.textContaining('Firebase Crashlytics'), findsOneWidget);
+      expect(find.textContaining('installation identifier'), findsOneWidget);
       expect(find.text('No thanks'), findsOneWidget);
       expect(find.text('Agree & Share'), findsOneWidget);
 

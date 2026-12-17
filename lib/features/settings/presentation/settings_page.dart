@@ -32,6 +32,9 @@ import '../../../core/design/widgets/conv_primitives.dart';
 import '../../../core/design/widgets/conv_theme.dart';
 import '../../../core/design/widgets/skeleton_switcher.dart';
 
+const String _privacyPolicyUrl =
+    'https://shir0o.github.io/attd/PRIVACY_POLICY.html';
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -924,7 +927,44 @@ class _SettingsPageState extends State<SettingsPage> {
                                               context,
                                               Icons.gavel_outlined,
                                               'Your Rights',
-                                              'You can view, export, correct and delete your data in the app and your Google Drive. California residents have additional rights under the CCPA; the full Privacy Policy in the app\'s repository explains how to use them.',
+                                              'You can view, export, correct and delete your data in the app and your Google Drive. California residents can also ask us to know, delete or correct personal information and to opt out of sale or sharing (we do neither). To make a request, email yilongwang05@gmail.com; we reply within 45 days.',
+                                            ),
+                                            const SizedBox(height: 24),
+                                            Center(
+                                              child: FilledButton.tonalIcon(
+                                                key: const ValueKey(
+                                                  'privacy_policy_link',
+                                                ),
+                                                onPressed: () async {
+                                                  try {
+                                                    await launchUrl(
+                                                      Uri.parse(
+                                                        _privacyPolicyUrl,
+                                                      ),
+                                                      mode: LaunchMode
+                                                          .externalApplication,
+                                                    );
+                                                  } catch (e) {
+                                                    if (context.mounted) {
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
+                                                        const SnackBar(
+                                                          content: Text(
+                                                            'Could not open the Privacy Policy',
+                                                          ),
+                                                        ),
+                                                      );
+                                                    }
+                                                  }
+                                                },
+                                                icon: const Icon(
+                                                  Icons.open_in_new,
+                                                ),
+                                                label: const Text(
+                                                  'Read full Privacy Policy',
+                                                ),
+                                              ),
                                             ),
                                             const SizedBox(height: 48),
                                             Center(

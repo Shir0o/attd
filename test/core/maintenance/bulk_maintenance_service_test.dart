@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:attendance_tracker/core/maintenance/bulk_maintenance_service.dart';
 import 'package:attendance_tracker/data/session.dart';
@@ -665,6 +666,25 @@ void main() {
           service.previewEventTitleRename(eventId: ' ', newTitle: 'X'),
           throwsArgumentError,
         );
+      });
+
+      test('logs the rename without the user-entered event title', () async {
+        sessionRepo.sessions = [
+          eventSession('s-linked', eventId: 'event-sunday'),
+        ];
+        final lines = <String?>[];
+        final original = debugPrint;
+        debugPrint = (message, {wrapWidth}) => lines.add(message);
+        addTearDown(() => debugPrint = original);
+
+        await service.executeEventTitleRename(
+          eventId: 'event-sunday',
+          newTitle: 'Sensitive Youth Ministry',
+        );
+
+        final output = lines.join('\n');
+        expect(output, contains('Event title rename completed'));
+        expect(output, isNot(contains('Sensitive Youth Ministry')));
       });
     });
 
