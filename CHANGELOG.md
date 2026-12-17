@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.9](https://github.com/Shir0o/attd/compare/v1.24.8...v1.24.9) (2026-12-17)
+
+
+### Bug Fixes
+
+* **privacy:** scrub release logs, clean up exported files, fix in-app policy link (closes [#391](https://github.com/Shir0o/attd/issues/391)) ([#398](https://github.com/Shir0o/attd/issues/398)) ([8b3a666](https://github.com/Shir0o/attd/commit/8b3a6660e1f854ad62ae058e60b9e7008ef7a7de))
+
 ## [1.24.8](https://github.com/Shir0o/attd/compare/v1.24.7...v1.24.8) (2026-12-17)
 
 
