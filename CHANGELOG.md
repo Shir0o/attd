@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.8](https://github.com/Shir0o/attd/compare/v1.24.7...v1.24.8) (2026-12-17)
+
+
+### Bug Fixes
+
+* cancel today's attendance reminder once attendance is taken ([#395](https://github.com/Shir0o/attd/issues/395)) ([bf3c776](https://github.com/Shir0o/attd/commit/bf3c77602fdebf07675b08be616e1088eb8d326a))
+
 ## [1.24.7](https://github.com/Shir0o/attd/compare/v1.24.6...v1.24.7) (2026-12-17)
 
 
