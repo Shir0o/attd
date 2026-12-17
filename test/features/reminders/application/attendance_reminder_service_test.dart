@@ -223,6 +223,134 @@ void main() {
           )).called(1);
     });
 
+    test(
+        'syncReminders cancels today\'s pending reminder when attendance is '
+        'taken after the session starts', () async {
+      await settingsController.setEnabled(true);
+
+      final event = Event(
+        id: 'e1',
+        title: 'Sunday Service',
+        time: const TimeOfDay(hour: 10, minute: 0),
+        frequency: 'Weekly',
+        repeatingDays: ['Sunday'],
+        createdAt: DateTime(2026, 1, 1),
+      );
+
+      final recordedSession = Session(
+        id: 's1',
+        title: 'Sunday Service',
+        eventId: 'e1',
+        sessionDate: DateTime(2026, 10, 25),
+        records: [
+          SessionRecord(
+            attendee: 'John Doe',
+            memberId: 'm1',
+            status: AttendanceStatus.present,
+            recordedAt: DateTime(2026, 10, 25, 10, 20),
+            recordedBy: 'Admin',
+          ),
+        ],
+        createdAt: DateTime(2026, 10, 25),
+        updatedAt: DateTime(2026, 10, 25),
+        createdBy: 'Admin',
+      );
+
+      when(() => mockEventRepo.fetchAllEvents()).thenAnswer((_) async => [event]);
+      when(() => mockSessionRepo.fetchAllSessions())
+          .thenAnswer((_) async => [recordedSession]);
+      when(() => mockNotifications.zonedSchedule(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledDate: any(named: 'scheduledDate'),
+            notificationDetails: any(named: 'notificationDetails'),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            payload: any(named: 'payload'),
+          )).thenAnswer((_) async {});
+
+      final service = AttendanceReminderService(
+        notificationsPlugin: mockNotifications,
+        settingsController: settingsController,
+        eventRepository: mockEventRepo,
+        sessionRepository: mockSessionRepo,
+      );
+
+      // 10:20, after the 10:00 start and before the 11:00 reminder.
+      await service.syncReminders(currentTime: DateTime(2026, 10, 25, 10, 20));
+
+      final todayId = service.getNotificationId(event.id, DateTime(2026, 10, 25));
+      final nextWeekId =
+          service.getNotificationId(event.id, DateTime(2026, 11, 1));
+      verify(() => mockNotifications.cancel(id: todayId)).called(1);
+      verifyNever(() => mockNotifications.zonedSchedule(
+            id: todayId,
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledDate: any(named: 'scheduledDate'),
+            notificationDetails: any(named: 'notificationDetails'),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            payload: any(named: 'payload'),
+          ));
+      verify(() => mockNotifications.zonedSchedule(
+            id: nextWeekId,
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledDate: any(named: 'scheduledDate'),
+            notificationDetails: any(named: 'notificationDetails'),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            payload: any(named: 'payload'),
+          )).called(1);
+    });
+
+    test(
+        'syncReminders keeps today\'s reminder after the session starts while '
+        'attendance is not taken', () async {
+      await settingsController.setEnabled(true);
+
+      final event = Event(
+        id: 'e1',
+        title: 'Sunday Service',
+        time: const TimeOfDay(hour: 10, minute: 0),
+        frequency: 'Weekly',
+        repeatingDays: ['Sunday'],
+        createdAt: DateTime(2026, 1, 1),
+      );
+
+      when(() => mockEventRepo.fetchAllEvents()).thenAnswer((_) async => [event]);
+      when(() => mockSessionRepo.fetchAllSessions()).thenAnswer((_) async => []);
+      when(() => mockNotifications.zonedSchedule(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledDate: any(named: 'scheduledDate'),
+            notificationDetails: any(named: 'notificationDetails'),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            payload: any(named: 'payload'),
+          )).thenAnswer((_) async {});
+
+      final service = AttendanceReminderService(
+        notificationsPlugin: mockNotifications,
+        settingsController: settingsController,
+        eventRepository: mockEventRepo,
+        sessionRepository: mockSessionRepo,
+      );
+
+      await service.syncReminders(currentTime: DateTime(2026, 10, 25, 10, 20));
+
+      final todayId = service.getNotificationId(event.id, DateTime(2026, 10, 25));
+      verify(() => mockNotifications.zonedSchedule(
+            id: todayId,
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledDate: any(named: 'scheduledDate'),
+            notificationDetails: any(named: 'notificationDetails'),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            payload: any(named: 'payload'),
+          )).called(1);
+      verifyNever(() => mockNotifications.cancel(id: todayId));
+    });
+
     test('syncReminders skips an event handed off by someone else', () async {
       await settingsController.setEnabled(true);
 

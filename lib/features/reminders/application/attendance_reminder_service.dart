@@ -204,45 +204,70 @@ class AttendanceReminderService {
     final allSessions = await _sessionRepository.fetchAllSessions();
 
     for (final event in activeEvents) {
-      // Find the next occurrence on or after today
-      final targetDate = getNextOccurrence(event, now);
-      final sessionDate = DateTime(targetDate.year, targetDate.month, targetDate.day);
-
-      // Check suppression: has attendance already been recorded for this event and date?
-      final isRecorded = allSessions.any((s) {
-        final matchesEvent = (s.eventId != null && s.eventId == event.id) ||
-            s.title.trim().toLowerCase() == event.title.trim().toLowerCase();
-        final sameDate = s.sessionDate.year == sessionDate.year &&
-            s.sessionDate.month == sessionDate.month &&
-            s.sessionDate.day == sessionDate.day;
-        return matchesEvent && sameDate && s.records.isNotEmpty;
-      });
-
-      final notificationId = getNotificationId(event.id, sessionDate);
-
-      if (isRecorded) {
-        // Attendance already recorded -> suppress/cancel reminder
-        await _notifications.cancel(id: notificationId);
-        continue;
+      for (final sessionDate in _reminderDates(event, now)) {
+        await _syncReminder(event, sessionDate, allSessions, now);
       }
+    }
+  }
 
-      final scheduledReminderTime = calculateReminderTime(
+  /// The session dates whose reminders [syncReminders] keeps up to date.
+  ///
+  /// The next occurrence rolls over to next week as soon as today's session
+  /// starts, but today's reminder is still pending until [reminderDelay]
+  /// after the start, which is usually when attendance gets taken. Today is
+  /// checked as well so marking attendance cancels that pending reminder.
+  List<DateTime> _reminderDates(Event event, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final next = getNextOccurrence(event, now);
+    final dates = [DateTime(next.year, next.month, next.day)];
+    // From midnight, the next occurrence is today exactly when the event
+    // occurs today.
+    if (dates.first != today && getNextOccurrence(event, today) == today) {
+      dates.insert(0, today);
+    }
+    return dates;
+  }
+
+  Future<void> _syncReminder(
+    Event event,
+    DateTime sessionDate,
+    List<Session> allSessions,
+    DateTime now,
+  ) async {
+    // Check suppression: has attendance already been recorded for this event and date?
+    final isRecorded = allSessions.any((s) {
+      final matchesEvent = (s.eventId != null && s.eventId == event.id) ||
+          s.title.trim().toLowerCase() == event.title.trim().toLowerCase();
+      final sameDate = s.sessionDate.year == sessionDate.year &&
+          s.sessionDate.month == sessionDate.month &&
+          s.sessionDate.day == sessionDate.day;
+      return matchesEvent && sameDate && s.records.isNotEmpty;
+    });
+
+    final notificationId = getNotificationId(event.id, sessionDate);
+
+    if (isRecorded) {
+      // Attendance already recorded -> suppress/cancel reminder
+      await _notifications.cancel(id: notificationId);
+      return;
+    }
+
+    final scheduledReminderTime = calculateReminderTime(
+      event: event,
+      targetDate: sessionDate,
+    );
+
+    // Only schedule if the reminder time is in the future
+    if (scheduledReminderTime.isAfter(now)) {
+      await _scheduleLocalNotification(
+        id: notificationId,
         event: event,
         targetDate: sessionDate,
+        scheduledTime: scheduledReminderTime,
       );
-
-      // Only schedule if the reminder time is in the future
-      if (scheduledReminderTime.isAfter(now)) {
-        await _scheduleLocalNotification(
-          id: notificationId,
-          event: event,
-          targetDate: sessionDate,
-          scheduledTime: scheduledReminderTime,
-        );
-      } else {
-        // Time has already passed and no reminder needed
-        await _notifications.cancel(id: notificationId);
-      }
+    } else {
+      // Time has already passed and no reminder needed
+      await _notifications.cancel(id: notificationId);
     }
   }
 
