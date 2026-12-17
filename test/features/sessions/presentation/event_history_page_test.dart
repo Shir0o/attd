@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:attendance_tracker/core/design/app_shimmer.dart';
 import 'package:flutter/material.dart';
@@ -366,19 +367,24 @@ class _MockAttendanceRepoWithMembers extends MockAttendanceRepository {
 }
 
 class _FakeReportExportService extends ReportExportService {
-  _FakeReportExportService({required super.sessionRepository, this.error});
+  _FakeReportExportService({
+    required super.sessionRepository,
+    this.error,
+    this.filePath = '/tmp/history.csv',
+  });
 
   final Object? error;
+  final String filePath;
   ReportRequest? lastRequest;
 
   @override
   Future<ReportExportResult> exportReport(ReportRequest request) async {
     lastRequest = request;
     if (error != null) throw error!;
-    return const ReportExportResult(
-      filePath: '/tmp/history.csv',
+    return ReportExportResult(
+      filePath: filePath,
       format: ReportFormat.csv,
-      summary: ReportSummary(
+      summary: const ReportSummary(
         sessionCount: 1,
         recordCount: 0,
         present: 0,
@@ -459,6 +465,84 @@ void _registerUncoveredPathTests() {
       expect(exporter.lastRequest?.format, ReportFormat.csv);
       expect(exporter.lastRequest?.event?.id, 'e1');
       expect(shared, ['/tmp/history.csv']);
+    });
+
+    testWidgets('Export CSV deletes the temporary export after sharing',
+        (tester) async {
+      final dir = Directory.systemTemp.createTempSync('event_export_');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final exportFile = File('${dir.path}/history.csv')
+        ..writeAsStringSync('Session Date,Title,Attendee,Status,Late\n');
+      final exporter = _FakeReportExportService(
+        sessionRepository: sessions,
+        filePath: exportFile.path,
+      );
+      var existedDuringShare = false;
+      await tester.pumpWidget(MaterialApp(
+        home: EventHistoryPage(
+          event: event,
+          sessionRepository: sessions,
+          attendanceRepository: attendance,
+          eventRepository: MockEventRepository(),
+          disableAnimations: true,
+          reportExportService: exporter,
+          shareFile: (path) async {
+            existedDuringShare = File(path).existsSync();
+          },
+        ),
+      ));
+      sessions.emit([sampleSession()]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('export_csv_button')));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(existedDuringShare, isTrue);
+      expect(exportFile.existsSync(), isFalse);
+    });
+
+    testWidgets('Export CSV still deletes the export when sharing fails',
+        (tester) async {
+      final dir = Directory.systemTemp.createTempSync('event_export_');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final exportFile = File('${dir.path}/history.csv')
+        ..writeAsStringSync('Session Date,Title,Attendee,Status,Late\n');
+      final exporter = _FakeReportExportService(
+        sessionRepository: sessions,
+        filePath: exportFile.path,
+      );
+      await tester.pumpWidget(MaterialApp(
+        home: EventHistoryPage(
+          event: event,
+          sessionRepository: sessions,
+          attendanceRepository: attendance,
+          eventRepository: MockEventRepository(),
+          disableAnimations: true,
+          reportExportService: exporter,
+          shareFile: (path) async => throw StateError('share failed'),
+        ),
+      ));
+      sessions.emit([sampleSession()]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('export_csv_button')));
+      await tester.pump();
+      await tester.runAsync(() async {
+        for (var i = 0; i < 50 && exportFile.existsSync(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pumpAndSettle();
+
+      expect(exportFile.existsSync(), isFalse);
     });
 
     testWidgets('Export CSV failure shows a snackbar', (tester) async {

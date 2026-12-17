@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:attendance_tracker/features/handoff/data/handoff_sharer.dart';
 import 'package:attendance_tracker/features/handoff/domain/handoff_file.dart';
@@ -60,11 +61,13 @@ void main() {
     test('writes the file and shares it with the handoff MIME type', () async {
       List<XFile>? shared;
       String? sharedText;
+      Uint8List? sharedBytes;
       final sharer = HandoffSharer(
         directoryProvider: () async => temp,
         shareFiles: (files, {text}) async {
           shared = files;
           sharedText = text;
+          sharedBytes = await files.single.readAsBytes();
         },
       );
 
@@ -79,11 +82,13 @@ void main() {
       expect(file.path, startsWith(temp.path));
       expect(file.path, endsWith('name.attdhandoff'));
       expect(sharedText, 'Hello');
-      final back = HandoffCodec.decodeBytes(await file.readAsBytes());
+      final back = HandoffCodec.decodeBytes(sharedBytes!);
       expect((back as HandoffRoster).roster.single.name, 'Alice');
+      // Nothing with roster data remains once sharing has returned.
+      expect(File(file.path).existsSync(), isFalse);
     });
 
-    test('clears files left from an earlier handoff', () async {
+    test('leaves no handoff files behind after sharing', () async {
       final sharer = HandoffSharer(
         directoryProvider: () async => temp,
         shareFiles: (files, {text}) async {},
@@ -91,11 +96,21 @@ void main() {
       await sharer.send(document: _doc(), fileName: 'a.attdhandoff', text: '');
       await sharer.send(document: _doc(), fileName: 'b.attdhandoff', text: '');
 
-      final names = Directory('${temp.path}/handoff')
-          .listSync()
-          .map((e) => e.uri.pathSegments.last)
-          .toList();
-      expect(names, ['b.attdhandoff']);
+      final names = Directory('${temp.path}/handoff').listSync();
+      expect(names, isEmpty);
+    });
+
+    test('deletes the handoff file even when sharing throws', () async {
+      final sharer = HandoffSharer(
+        directoryProvider: () async => temp,
+        shareFiles: (files, {text}) async => throw StateError('share failed'),
+      );
+
+      await expectLater(
+        sharer.send(document: _doc(), fileName: 'a.attdhandoff', text: ''),
+        throwsStateError,
+      );
+      expect(Directory('${temp.path}/handoff').listSync(), isEmpty);
     });
 
     test('an invalid document is refused before anything is shared', () async {

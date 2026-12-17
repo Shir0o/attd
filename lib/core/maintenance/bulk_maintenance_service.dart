@@ -451,8 +451,7 @@ class BulkMaintenanceService {
       await sessionRepository.saveSessions(updatedSessions);
     }
     _log.info(
-      'Event title rename completed: -> "$trimmedNewTitle" '
-      '($changed session(s))',
+      'Event title rename completed ($changed session(s))',
     );
     return changed;
   }

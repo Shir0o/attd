@@ -29,17 +29,21 @@ class LocalBackupShareText {
 class LocalBackupService {
   LocalBackupService({
     DocumentsDirectoryProvider? documentsDirectoryProvider,
+    DocumentsDirectoryProvider? tempDirectoryProvider,
     ShareFiles? shareFiles,
     PickBackupFile? pickBackupFile,
     LocalBackupShareText shareText = const LocalBackupShareText(),
   })  : _documentsDirectoryProvider =
             documentsDirectoryProvider ?? getApplicationDocumentsDirectory,
+        _tempDirectoryProvider =
+            tempDirectoryProvider ?? getTemporaryDirectory,
         _shareFiles = shareFiles ??
             ((files, {text}) => Share.shareXFiles(files, text: text)),
         _pickBackupFile = pickBackupFile ?? _pickWithFilePicker,
         _shareText = shareText;
 
   final DocumentsDirectoryProvider _documentsDirectoryProvider;
+  final DocumentsDirectoryProvider _tempDirectoryProvider;
   final ShareFiles _shareFiles;
   final PickBackupFile _pickBackupFile;
   final LocalBackupShareText _shareText;
@@ -139,6 +143,7 @@ class LocalBackupService {
   Future<void> createBackup() async {
     try {
       final docsDir = await _documentsDirectoryProvider();
+      final tempDir = await _tempDirectoryProvider();
       final filesToBackup = [
         'sessions.json',
         'families.json',
@@ -147,7 +152,7 @@ class LocalBackupService {
       ];
 
       final encoder = ZipFileEncoder();
-      final backupPath = p.join(docsDir.path, 'attendance_backup.zip');
+      final backupPath = p.join(tempDir.path, 'attendance_backup.zip');
       encoder.create(backupPath);
 
       try {
@@ -163,13 +168,20 @@ class LocalBackupService {
 
       final backupFile = File(backupPath);
       if (await backupFile.exists()) {
-        final result = await _shareFiles(
-          [XFile(backupPath)],
-          text: _shareText.backup,
-        );
+        try {
+          final result = await _shareFiles(
+            [XFile(backupPath)],
+            text: _shareText.backup,
+          );
 
-        if (result.status == ShareResultStatus.success) {
-          _log.info('Backup shared successfully');
+          if (result.status == ShareResultStatus.success) {
+            _log.info('Backup shared successfully');
+          }
+        } finally {
+          // The ZIP holds plaintext attendance data; remove it once shared.
+          if (await backupFile.exists()) {
+            await backupFile.delete();
+          }
         }
       } else {
         throw Exception('Backup file creation failed');

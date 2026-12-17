@@ -840,6 +840,16 @@ void main() {
 
     expect(find.text('Local-First Storage'), findsOneWidget);
     expect(find.text('Opt-In Crash Diagnostics'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Read full Privacy Policy'),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    expect(find.text('Read full Privacy Policy'), findsOneWidget);
+    expect(
+      find.textContaining('yilongwang05@gmail.com'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Version History tile navigates', (tester) async {

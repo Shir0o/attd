@@ -17,7 +17,7 @@ class ReportExportService {
     DateTime Function()? clock,
     Future<Directory> Function()? directoryProvider,
   }) : _clock = clock ?? DateTime.now,
-       _directoryProvider = directoryProvider ?? getApplicationSupportDirectory;
+       _directoryProvider = directoryProvider ?? getTemporaryDirectory;
 
   final SessionRepository sessionRepository;
   final DateTime Function() _clock;
@@ -96,6 +96,7 @@ class ReportExportService {
     return Uint8List.fromList(utf8.encode(buffer.toString()));
   }
 
+  /// Writes the export to temporary storage; callers delete it after sharing.
   Future<String> _writeFile(Uint8List bytes) async {
     final directory = await _directoryProvider();
     await directory.create(recursive: true);

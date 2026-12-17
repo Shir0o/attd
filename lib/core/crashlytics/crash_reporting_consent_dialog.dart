@@ -32,8 +32,9 @@ class CrashReportingConsentDialog {
             ),
           ),
           content: Text(
-            'Send anonymous crash diagnostics and error reports when something goes wrong. '
-            'No names, emails, or roster records are ever shared. You can change this at any time in Settings.',
+            'Send crash diagnostics and error reports to Firebase Crashlytics (Google) when something goes wrong. '
+            'Reports include error details, the app version, device model and OS version, and a random Crashlytics installation identifier. '
+            'No names, emails, rosters or tokens are attached. You can change this at any time in Settings.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),

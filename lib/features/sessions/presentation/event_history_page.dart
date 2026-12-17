@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
@@ -101,12 +103,19 @@ class _EventHistoryPageState extends State<EventHistoryPage> {
           event: widget.event,
         ),
       );
-      final share = widget.shareFile ??
-          (path) => Share.shareXFiles(
-                [XFile(path)],
-                text: '${widget.event.title.trim()} attendance (CSV)',
-              );
-      await share(result.filePath);
+      try {
+        final share = widget.shareFile ??
+            (path) => Share.shareXFiles(
+                  [XFile(path)],
+                  text: '${widget.event.title.trim()} attendance (CSV)',
+                );
+        await share(result.filePath);
+      } finally {
+        final exported = File(result.filePath);
+        if (await exported.exists()) {
+          await exported.delete();
+        }
+      }
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
