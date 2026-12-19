@@ -957,6 +957,13 @@ class DriveService extends ChangeNotifier {
 
   }
 
+  static const _backupFileNames = {
+    'sessions.json',
+    'families.json',
+    'events.json',
+    'sessions_history.json',
+  };
+
   Future<void> restoreFromBackup(String fileId, {String? backupDateLabel}) async {
     if (_driveApi == null) return;
 
@@ -976,48 +983,48 @@ class DriveService extends ChangeNotifier {
     // 2. Extract and Merge
     final archive = ZipDecoder().decodeBytes(bytes);
     for (final file in archive) {
-      final filename = file.name;
-      if (file.isFile) {
-        final data = file.content as List<int>;
-        final localFile = File(p.join(docsDir.path, filename));
+      if (!file.isFile) continue;
+      final filename = p.basename(file.name);
+      if (!_backupFileNames.contains(filename)) continue;
+      final data = file.content as List<int>;
+      final localFile = File(p.join(docsDir.path, filename));
 
-        if (localFile.existsSync() && filename.endsWith('.json')) {
-          try {
-            final backupContent = utf8.decode(data);
-            final localContent = await localFile.readAsString();
+      if (localFile.existsSync() && filename.endsWith('.json')) {
+        try {
+          final backupContent = utf8.decode(data);
+          final localContent = await localFile.readAsString();
 
-            final backupJson = jsonDecode(backupContent);
-            final localJson = jsonDecode(localContent);
+          final backupJson = jsonDecode(backupContent);
+          final localJson = jsonDecode(localContent);
 
-            final isHistoryFile = filename == 'sessions_history.json';
-            dynamic mergedJson;
+          final isHistoryFile = filename == 'sessions_history.json';
+          dynamic mergedJson;
 
-            if (isHistoryFile) {
-              if (backupJson is Map<String, dynamic> &&
-                  localJson is Map<String, dynamic>) {
-                mergedJson = _mergeHistoryMaps(localJson, backupJson);
-              }
-            } else {
-              if (backupJson is List && localJson is List) {
-                mergedJson = _mergeJsonLists(localJson, backupJson, filename);
-              }
+          if (isHistoryFile) {
+            if (backupJson is Map<String, dynamic> &&
+                localJson is Map<String, dynamic>) {
+              mergedJson = _mergeHistoryMaps(localJson, backupJson);
             }
-
-            if (mergedJson != null) {
-              await localFile.writeAsString(jsonEncode(mergedJson));
-            } else {
-              // Fallback to overwrite if merge fails or types mismatch
-              await localFile.writeAsBytes(data);
+          } else {
+            if (backupJson is List && localJson is List) {
+              mergedJson = _mergeJsonLists(localJson, backupJson, filename);
             }
-          } catch (e, st) {
-            _log.warning('Merge failed for $filename during restore', e, st);
+          }
+
+          if (mergedJson != null) {
+            await localFile.writeAsString(jsonEncode(mergedJson));
+          } else {
+            // Fallback to overwrite if merge fails or types mismatch
             await localFile.writeAsBytes(data);
           }
-        } else {
-          // New file or non-json (though we only expect json)
-          await localFile.create(recursive: true);
+        } catch (e, st) {
+          _log.warning('Merge failed for $filename during restore', e, st);
           await localFile.writeAsBytes(data);
         }
+      } else {
+        // New file
+        await localFile.create(recursive: true);
+        await localFile.writeAsBytes(data);
       }
     }
 

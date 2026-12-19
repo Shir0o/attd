@@ -39,6 +39,16 @@ class CisaTokenClearException implements Exception {
   String toString() => 'CisaTokenClearException: $cause';
 }
 
+/// Thrown when the token could not be stored in secure storage.
+class CisaTokenWriteException implements Exception {
+  const CisaTokenWriteException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'CisaTokenWriteException: $cause';
+}
+
 /// Keeps the CISA sync token in platform secure storage (Keychain on iOS,
 /// Keystore-backed encryption on Android) instead of plain
 /// `SharedPreferences`.
@@ -48,12 +58,12 @@ class CisaTokenClearException implements Exception {
 /// is moved into secure storage, read back, and only then removed. A legacy
 /// empty string is an explicit clear and deletes the secure copy.
 ///
-/// If a secure write fails, the token is kept in the legacy pref so sync
-/// keeps working, and the move is retried on the next read. That does not
-/// cover a broken Android Keystore key: the plugin then resets its storage
-/// ([AndroidOptions.resetOnError]) and the token is lost; [read] reports
-/// [CisaTokenStatus.lost] so the user can enter it again. The token value is
-/// never logged.
+/// If a secure write fails, the token is not written anywhere in plaintext;
+/// [write] throws [CisaTokenWriteException] and the previous legacy copy is
+/// left untouched. That does not cover a broken Android Keystore key: the
+/// plugin then resets its storage ([AndroidOptions.resetOnError]) and the
+/// token is lost; [read] reports [CisaTokenStatus.lost] so the user can enter
+/// it again. The token value is never logged.
 class CisaTokenStore {
   CisaTokenStore({
     FlutterSecureStorage? secureStorage,
@@ -203,35 +213,37 @@ class CisaTokenStore {
         return CisaTokenRead(legacy);
       });
 
-  /// Stores [token]. An empty token clears it from both stores and throws
-  /// [CisaTokenClearException] if the secure copy could not be deleted.
+  /// Stores [token] in secure storage. An empty token clears it from both
+  /// stores and throws [CisaTokenClearException] if the secure copy could not
+  /// be deleted. Throws [CisaTokenWriteException] if the token could not be
+  /// stored securely or the legacy copy could not be removed; the token is
+  /// never written to `SharedPreferences`.
   Future<void> write(String token) => _serialized(() async {
         final prefs = await _sharedPreferences();
         if (token.isEmpty) {
           await _clear(prefs);
           return;
         }
+        Object? failure;
         var verified = false;
         try {
           await _ensureFreshInstallCleared(prefs);
           verified = await _writeVerified(token);
         } catch (e, st) {
+          failure = e;
           _log.warning('Secure storage unavailable', e, st);
         }
-        if (verified) {
-          await prefs.setBool(savedFlagKey, true);
-          if (!await _removeLegacy(prefs)) {
-            // A stale legacy copy would win over the secure one on the next
-            // read. Make it match instead.
-            await prefs.setString(legacyPrefsKey, token);
-          }
-        } else {
-          // Keep the token where older versions kept it rather than lose it;
-          // the next read retries the move.
-          _log.warning(
-              'Secure storage write failed; kept token in legacy store');
-          await prefs.setString(legacyPrefsKey, token);
+        if (!verified) {
+          _log.warning('Secure storage write failed; token not saved');
           await prefs.remove(savedFlagKey);
+          throw CisaTokenWriteException(
+              failure ?? StateError('Secure storage write was not verified'));
+        }
+        await prefs.setBool(savedFlagKey, true);
+        if (!await _removeLegacy(prefs)) {
+          // Never write the raw token back to plaintext preferences.
+          throw CisaTokenWriteException(
+              StateError('Could not remove the legacy CISA token'));
         }
       });
 
