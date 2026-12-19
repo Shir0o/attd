@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.10](https://github.com/Shir0o/attd/compare/v1.24.9...v1.24.10) (2026-12-19)
+
+
+### Bug Fixes
+
+* **privacy:** harden backup ZIP restore and token store fallback ([#400](https://github.com/Shir0o/attd/issues/400)) ([c46e457](https://github.com/Shir0o/attd/commit/c46e4573211ffdb1379b8c2ab19f68a472a32ff4))
+
 ## [1.24.9](https://github.com/Shir0o/attd/compare/v1.24.8...v1.24.9) (2026-12-17)
 
 
