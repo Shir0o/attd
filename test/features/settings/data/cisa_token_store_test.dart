@@ -339,8 +339,9 @@ void main() {
       expect(await legacyValue(), isNull);
     });
 
-    test('a failed legacy remove after a save cannot bring the old token back',
-        () async {
+    test(
+        'a failed legacy remove after a save throws and does not write the '
+        'token to prefs', () async {
       final prefs = _FakePrefs({marker: true, legacyKey: 'old-token'})
         ..failRemove = true;
       final secure = _FakeSecureStorage();
@@ -349,26 +350,27 @@ void main() {
             sharedPreferences: () async => prefs,
           );
 
-      await store().write('new-token');
+      await expectLater(
+          store().write('new-token'), throwsA(isA<CisaTokenWriteException>()));
 
       expect(secure.data[secureKey], 'new-token');
-      // The stale legacy copy was overwritten when remove() failed.
-      expect(prefs.values[legacyKey], 'new-token');
-
-      // A fresh store stands in for the next app launch.
-      expect((await store().read()).token, 'new-token');
+      // The stale legacy copy is not overwritten with the new token.
+      expect(prefs.values[legacyKey], 'old-token');
     });
 
-    test('write keeps the token in the legacy store if secure storage fails',
+    test('write throws without a legacy copy if secure storage fails',
         () async {
       SharedPreferences.setMockInitialValues({});
       final secure = _FakeSecureStorage()..failWrite = true;
       final store = CisaTokenStore(secureStorage: secure);
 
-      await store.write('new-token');
-      expect(await legacyValue(), 'new-token');
+      await expectLater(
+          store.write('new-token'), throwsA(isA<CisaTokenWriteException>()));
+      expect(await legacyValue(), isNull);
+      expect(secure.data, isEmpty);
 
       secure.failWrite = false;
+      await store.write('new-token');
       expect((await store.read()).token, 'new-token');
       expect(secure.data[secureKey], 'new-token');
       expect(await legacyValue(), isNull);
