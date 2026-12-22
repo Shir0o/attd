@@ -1747,9 +1747,9 @@ class _CrashReportingTile extends StatelessWidget {
       builder: (context, _) {
         return _SettingRow(
           icon: Icons.shield_outlined,
-          title: 'Anonymous Crash Diagnostics',
+          title: 'Crash Diagnostics',
           subtitle:
-              'Share anonymous crash data to help fix issues. No personal data or attendee names are collected.',
+              'Send crash details, app version, device/OS info, and a Crashlytics installation ID to help fix issues. No attendee names are collected.',
           showChevron: false,
           trailing: Switch(
             value: service.isCollectionEnabled,

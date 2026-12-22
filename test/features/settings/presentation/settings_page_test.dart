@@ -1138,11 +1138,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Anonymous Crash Diagnostics'), findsOneWidget);
+    expect(find.text('Crash Diagnostics'), findsOneWidget);
     expect(crashService.isCollectionEnabled, isFalse);
 
     // Tap toggle switch
-    final textFinder = find.text('Anonymous Crash Diagnostics');
+    final textFinder = find.text('Crash Diagnostics');
     expect(textFinder, findsOneWidget);
     final switchFinder = find.byType(Switch);
     expect(switchFinder, findsOneWidget);

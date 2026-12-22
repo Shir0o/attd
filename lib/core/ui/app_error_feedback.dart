@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../design/app_typography.dart';
 import '../design/widgets/conv_theme.dart';
@@ -238,7 +239,9 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
     try {
       return widget.builder(context);
     } catch (e, stack) {
-      debugPrint('ErrorBoundary caught error: $e\n$stack');
+      if (kDebugMode) {
+        debugPrint('ErrorBoundary caught error: $e\n$stack');
+      }
       return AppErrorView(
         title: widget.fallbackTitle,
         message: widget.fallbackMessage,

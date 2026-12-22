@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -77,7 +78,9 @@ class _EventHistoryPageState extends State<EventHistoryPage> {
         widget.sessionRepository.loadSessions(),
       ]);
     } catch (e) {
-      debugPrint('Error during initialization: $e');
+      if (kDebugMode) {
+        debugPrint('Error during initialization: $e');
+      }
     }
 
     // Minimum loading duration for visual consistency

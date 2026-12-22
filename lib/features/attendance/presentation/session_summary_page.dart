@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -98,8 +99,10 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
       _ownsMarkingSession = true;
     }
     _markingSession.addListener(_onMarkingSessionChanged);
-    debugPrint(
-        'DEBUG: SessionSummaryPage.initState: session=${_currentSession.id}');
+    if (kDebugMode) {
+      debugPrint(
+          'DEBUG: SessionSummaryPage.initState: session=${_currentSession.id}');
+    }
     _refreshLatest();
     _subscribeToMembers();
     _subscribeToEvents();
