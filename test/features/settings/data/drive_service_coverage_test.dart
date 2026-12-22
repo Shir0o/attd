@@ -25,6 +25,9 @@ class _FakePathProviderPlatform extends PathProviderPlatform
   final String documentsPath;
   @override
   Future<String?> getApplicationDocumentsPath() async => documentsPath;
+
+  @override
+  Future<String?> getTemporaryPath() async => documentsPath;
 }
 
 class MockGoogleSignIn extends Mock implements GoogleSignIn {}
