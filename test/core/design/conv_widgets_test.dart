@@ -95,7 +95,9 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('ConvToggle flips on tap', (tester) async {
+  testWidgets('ConvToggle flips on tap and meets 48dp touch target', (
+    tester,
+  ) async {
     var value = false;
     await tester.pumpWidget(
       wrap(
@@ -107,9 +109,49 @@ void main() {
         ),
       ),
     );
+    final size = tester.getSize(find.byType(ConvToggle));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+    expect(
+      tester.getSemantics(find.byType(ConvToggle)),
+      matchesSemantics(
+        isToggled: false,
+        hasToggledState: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
     await tester.tap(find.byType(ConvToggle));
     await tester.pumpAndSettle();
     expect(value, isTrue);
+  });
+
+  testWidgets('ConvToggle ignores taps and dims when disabled', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const ConvToggle(
+          value: false,
+          onChanged: null,
+        ),
+      ),
+    );
+    final opacity = tester.widget<AnimatedOpacity>(
+      find.descendant(
+        of: find.byType(ConvToggle),
+        matching: find.byType(AnimatedOpacity),
+      ),
+    );
+    expect(opacity.opacity, lessThan(1.0));
+    expect(
+      tester.getSemantics(find.byType(ConvToggle)),
+      matchesSemantics(
+        isToggled: false,
+        hasToggledState: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
   });
 
   testWidgets('ConvStatChip renders label + value for each tone', (

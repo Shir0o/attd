@@ -9,6 +9,7 @@ import 'package:attendance_tracker/features/settings/data/background_sync_servic
 import 'package:attendance_tracker/features/settings/data/local_backup_service.dart';
 import 'package:attendance_tracker/features/settings/presentation/settings_page.dart';
 import 'package:attendance_tracker/core/crashlytics/crash_reporting_service.dart';
+import 'package:attendance_tracker/core/design/widgets/conv_primitives.dart';
 import 'package:attendance_tracker/features/hub/data/event_repository.dart';
 import 'package:attendance_tracker/data/session_repository.dart';
 import 'package:attendance_tracker/features/hub/domain/event.dart';
@@ -916,16 +917,17 @@ void main() {
 
     expect(find.text('PRIVACY'), findsOneWidget);
     expect(find.text('App Lock'), findsOneWidget);
-    expect(find.byType(Switch), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
+    expect(find.byType(ConvToggle), findsOneWidget);
     expect(appLockController.isEnabled, isFalse);
 
     // Enable
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(ConvToggle));
     await tester.pumpAndSettle();
     expect(appLockController.isEnabled, isTrue);
 
     // Disable
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(ConvToggle));
     await tester.pumpAndSettle();
     expect(appLockController.isEnabled, isFalse);
   });
@@ -950,7 +952,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(ConvToggle));
     await tester.pumpAndSettle();
     expect(find.textContaining('Authentication failed'), findsOneWidget);
   });
@@ -1144,7 +1146,8 @@ void main() {
     // Tap toggle switch
     final textFinder = find.text('Crash Diagnostics');
     expect(textFinder, findsOneWidget);
-    final switchFinder = find.byType(Switch);
+    expect(find.byType(Switch), findsNothing);
+    final switchFinder = find.byType(ConvToggle);
     expect(switchFinder, findsOneWidget);
 
     await tester.tap(switchFinder);
