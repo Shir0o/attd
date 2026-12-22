@@ -269,38 +269,55 @@ class ConvToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.conv;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onChanged == null ? null : () => onChanged!(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: 56,
-        height: 32,
-        decoration: BoxDecoration(
-          color: value
-              ? Color.alphaBlend(c.present.withValues(alpha: 0.3), c.bg)
-              : c.bg3,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Stack(
-          children: [
-            AnimatedAlign(
-              duration: const Duration(milliseconds: 200),
-              curve: AppMotion.houseCurve,
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: value ? c.present : c.ink4,
-                    shape: BoxShape.circle,
-                  ),
+    final enabled = onChanged != null;
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? () => onChanged!(!value) : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 56, minHeight: 48),
+          child: Center(
+            widthFactor: 1.0,
+            heightFactor: 1.0,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: enabled ? 1.0 : 0.45,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 56,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: value
+                      ? Color.alphaBlend(c.present.withValues(alpha: 0.3), c.bg)
+                      : c.bg3,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedAlign(
+                      duration: const Duration(milliseconds: 200),
+                      curve: AppMotion.houseCurve,
+                      alignment:
+                          value ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            color: value ? c.present : c.ink4,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

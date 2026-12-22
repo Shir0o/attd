@@ -1636,6 +1636,8 @@ class _SettingRow extends StatelessWidget {
                 _SettingLeadingIcon(icon),
                 const SizedBox(width: 14),
                 Expanded(child: titles),
+                if (control != null || chevron != null)
+                  const SizedBox(width: 12),
                 if (control != null) control,
                 if (chevron != null) chevron,
               ],
@@ -1727,7 +1729,7 @@ class _AppLockTileState extends State<_AppLockTile> {
       subtitle: _supported
           ? 'Require biometrics or device passcode to open Attendance'
           : 'Set up biometrics or a device passcode to use App Lock',
-      trailing: Switch(
+      trailing: ConvToggle(
         value: widget.controller.isEnabled,
         onChanged: (!_supported || _busy) ? null : _toggle,
       ),
@@ -1751,7 +1753,7 @@ class _CrashReportingTile extends StatelessWidget {
           subtitle:
               'Share anonymous crash data to help fix issues. No personal data or attendee names are collected.',
           showChevron: false,
-          trailing: Switch(
+          trailing: ConvToggle(
             value: service.isCollectionEnabled,
             onChanged: (val) => service.setCollectionEnabled(val),
           ),

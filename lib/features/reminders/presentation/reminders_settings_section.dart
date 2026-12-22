@@ -27,8 +27,8 @@ class RemindersSettingsSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ConvCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ConvCardSoft(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Column(
                 children: [
                   Row(
@@ -37,14 +37,12 @@ class RemindersSettingsSection extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: controller.enabled
-                              ? c.primary.withValues(alpha: 0.12)
-                              : c.bg2,
+                          color: c.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.notifications_active_outlined,
-                          color: controller.enabled ? c.primary : c.ink4,
+                          color: c.primary,
                           size: 20,
                         ),
                       ),
@@ -56,8 +54,8 @@ class RemindersSettingsSection extends StatelessWidget {
                             Text(
                               'Attendance Reminders',
                               style: AppTypography.geist(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
                                 color: c.ink,
                               ),
                             ),
@@ -73,11 +71,14 @@ class RemindersSettingsSection extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(width: 12),
                       ConvToggle(
                         value: controller.enabled,
                         onChanged: (val) async {
                           if (val) {
-                            final granted = await reminderService?.requestPermissions() ?? true;
+                            final granted =
+                                await reminderService?.requestPermissions() ??
+                                    true;
                             if (!granted) {
                               return;
                             }
