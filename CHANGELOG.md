@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.13](https://github.com/Shir0o/attd/compare/v1.24.12...v1.24.13) (2026-12-22)
+
+
+### Bug Fixes
+
+* **privacy:** correct token fallback disclosure and disclose local storage (closes [#405](https://github.com/Shir0o/attd/issues/405)) ([#409](https://github.com/Shir0o/attd/issues/409)) ([aef9ec1](https://github.com/Shir0o/attd/commit/aef9ec1b4383f6db63bede4649e5690fcd58669d))
+
 ## [1.24.12](https://github.com/Shir0o/attd/compare/v1.24.11...v1.24.12) (2026-12-22)
 
 
