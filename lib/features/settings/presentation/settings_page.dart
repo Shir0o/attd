@@ -969,7 +969,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                             const SizedBox(height: 48),
                                             Center(
                                               child: Text(
-                                                'Effective Date: December 16, 2026',
+                                                'Effective Date: December 22, 2026',
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .bodySmall
