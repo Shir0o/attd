@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.12](https://github.com/Shir0o/attd/compare/v1.24.11...v1.24.12) (2026-12-22)
+
+
+### Bug Fixes
+
+* **privacy:** block sync redirects, gate logs, temp zip, copy ([#406](https://github.com/Shir0o/attd/issues/406)) ([b7ed093](https://github.com/Shir0o/attd/commit/b7ed0936d69c4f084ff85094f434cd46a37a28d4))
+* **ui:** unify Settings toggles with ConvToggle and add row spacing ([#408](https://github.com/Shir0o/attd/issues/408)) ([ad3a613](https://github.com/Shir0o/attd/commit/ad3a613f865fd203881ad43e6f5affe6041f1647))
+
 ## [1.24.11](https://github.com/Shir0o/attd/compare/v1.24.10...v1.24.11) (2026-12-22)
 
 
