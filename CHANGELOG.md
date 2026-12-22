@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.11](https://github.com/Shir0o/attd/compare/v1.24.10...v1.24.11) (2026-12-22)
+
+
+### Build System
+
+* **deps:** bump the actions group with 5 updates ([#402](https://github.com/Shir0o/attd/issues/402)) ([b22577d](https://github.com/Shir0o/attd/commit/b22577d4045a775312b116e0f1764ff7f2174084))
+* **deps:** bump the flutter-dependencies group with 6 updates ([#403](https://github.com/Shir0o/attd/issues/403)) ([9f6d54e](https://github.com/Shir0o/attd/commit/9f6d54ec8ded716e3549975245fb6034d4f27f90))
+
 ## [1.24.10](https://github.com/Shir0o/attd/compare/v1.24.9...v1.24.10) (2026-12-19)
 
 
