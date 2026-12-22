@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective Date:** December 16, 2026
+**Effective Date:** December 22, 2026
 
 Thank you for choosing **Attendance Tracker**. This Privacy Policy explains what information the app handles, where it goes, and the choices you have. It covers the Android and iOS app and the optional Claude connector in this repository.
 
@@ -9,7 +9,7 @@ Thank you for choosing **Attendance Tracker**. This Privacy Policy explains what
 ## 1. Data the App Handles
 
 ### Attendance Data
-The core of the app is member lists and attendance for events: names, event titles, schedules, dates, attendance marks and any notes you add. This data is **stored locally on your device**. We do not have access to it unless you send it somewhere yourself, as described below. If you record other people's attendance, you are responsible for having a reason to keep their information and for honoring their requests about it.
+The core of the app is member lists and attendance for events: names, event titles, schedules, dates, attendance marks and any notes you add. This data is **stored locally on your device** as plain, unencrypted JSON files in the app's documents folder (sessions, events and member records), so anyone with access to your device's file system or an unencrypted device backup can read it. We do not have access to it unless you send it somewhere yourself, as described below. If you record other people's attendance, you are responsible for having a reason to keep their information and for honoring their requests about it.
 
 ### Handoff Files
 If you choose **Hand off** on an event, the app creates a plain, unencrypted file containing the event name, the session date and the roster names, and opens your device's share sheet. You decide whether and to whom to send it; the app sends nothing itself and we do not receive it. A person who receives the file can send back a file of the marks they recorded, which you open and review before anything is added. If you open a handoff file from someone else, its event, roster names and your marks stay on your device (and in your own Google Drive backup if you have enabled it) until you remove the event.
@@ -52,7 +52,7 @@ The repository includes an optional connector (a remote Model Context Protocol s
 
 ## 3. How Credentials Are Stored
 - **Google sign-in:** handled by Google Sign-In and your device's operating system; the app does not store your Google password.
-- **CISA sync token:** stored in the device's secure storage (the iOS Keychain, kept on this device only, or Android Keystore-backed encrypted storage) rather than in plain app settings. If secure storage cannot be written, the app keeps the token in its settings on the device so sync keeps working, and moves it into secure storage on a later try. Tokens saved by older versions are moved into secure storage automatically. If Android's secure storage key stops working (which can happen after some device security changes), the app resets that storage and asks you to enter the token again. Clearing the token in Settings deletes it, and the app tells you if it could not.
+- **CISA sync token:** stored in the device's secure storage (the iOS Keychain, kept on this device only, or Android Keystore-backed encrypted storage) rather than in plain app settings. If secure storage cannot be written, the app refuses to save the token, does not fall back to plain app settings, and tells you it could not be saved. A token saved in settings by an older version is moved into secure storage automatically the next time it is read and stays there only until that move succeeds. If Android's secure storage key stops working (which can happen after some device security changes), the app resets that storage and asks you to enter the token again. Clearing the token in Settings deletes it, and the app tells you if it could not.
 - **Apps Script URL and other settings:** stored in the app's settings on your device.
 - **Device backups:** on Android, the app opts out of Android's automatic cloud and device-transfer backups, so its data and settings are not copied into those backups. On iOS, iCloud and computer backups include the app's data and settings, including the Apps Script URL; backups made before this version may also include the CISA sync token in plain form. The Keychain copy of the token is tied to this device and is not restored onto a different device.
 
