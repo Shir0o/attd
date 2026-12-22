@@ -169,14 +169,15 @@ class CisaSyncService {
 
     try {
       final payload = buildPayload(session: session, event: event);
-      final response = await _client.post(
-        uri,
-        headers: {
+      final request = http.Request('POST', uri)
+        ..followRedirects = false
+        ..headers.addAll({
           'Content-Type': 'application/json',
           'x-sync-token': config.cisaSyncToken,
-        },
-        body: jsonEncode(payload),
-      );
+        })
+        ..body = jsonEncode(payload);
+      final streamed = await _client.send(request);
+      final response = await http.Response.fromStream(streamed);
 
       _log.info('CISA Sync response: ${response.statusCode}');
 

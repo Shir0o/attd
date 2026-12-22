@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -891,7 +892,10 @@ class _HubAttendanceViewState extends State<HubAttendanceView> {
 
   Future<void> _handleEventTap(Event event) async {
     final context = this.context;
-    debugPrint('DEBUG: HubAttendanceView.onTap(eventId=${event.id}) START');
+    if (kDebugMode) {
+      debugPrint(
+          'DEBUG: HubAttendanceView.onTap(eventId=${event.id}) START');
+    }
     final targetDate = calculateTargetDate(event, DateTime.now());
 
     final eventSessionsOnTap = _sessionsForEvent(event)
@@ -913,8 +917,10 @@ class _HubAttendanceViewState extends State<HubAttendanceView> {
     final sessionMembers = event.memberIds.isNotEmpty
         ? _members.where((m) => event.memberIds.contains(m.id)).toList()
         : <Member>[];
-    debugPrint(
-        'DEBUG: HubAttendanceView.onTap: foundSession=${foundSession?.id}, membersCount=${sessionMembers.length}');
+    if (kDebugMode) {
+      debugPrint(
+          'DEBUG: HubAttendanceView.onTap: foundSession=${foundSession?.id}, membersCount=${sessionMembers.length}');
+    }
 
     if (event.isHandedOff && foundSession != null) {
       // Already marked: the next step is sending the marks back.

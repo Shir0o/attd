@@ -785,8 +785,9 @@ class DriveService extends ChangeNotifier {
     bool isInitialSetup = false,
   }) async {
     final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final tempDir = await getTemporaryDirectory();
     final backupName = 'attendance_snapshot_$timestamp.zip';
-    final backupPath = p.join(docsDir.path, backupName);
+    final backupPath = p.join(tempDir.path, backupName);
     final backupFile = File(backupPath);
 
     try {

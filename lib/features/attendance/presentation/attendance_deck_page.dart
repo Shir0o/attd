@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -163,8 +164,10 @@ class _AttendanceDeckPageState extends State<AttendanceDeckPage> {
     });
 
     _currentEvent = widget.event;
-    debugPrint(
-        'DEBUG: AttendanceDeckPage.initState: session=${_currentSession.id}, membersCount=${widget.members.length}, recordsCount=${_currentSession.records.length}');
+    if (kDebugMode) {
+      debugPrint(
+          'DEBUG: AttendanceDeckPage.initState: session=${_currentSession.id}, membersCount=${widget.members.length}, recordsCount=${_currentSession.records.length}');
+    }
 
     _subscribeToMembers();
     _subscribeToEvents();
