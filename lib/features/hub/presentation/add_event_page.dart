@@ -317,6 +317,9 @@ class _AddEventPageState extends State<AddEventPage> {
   Widget build(BuildContext context) {
     final c = context.conv;
     final isEditing = widget.eventToEdit != null;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final isCompact =
+        MediaQuery.sizeOf(context).height < 640 || textScale >= 1.3;
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -333,12 +336,20 @@ class _AddEventPageState extends State<AddEventPage> {
                   child: SkeletonSwitcher(
                     loading: _isLoading,
                     disableAnimations: widget.disableAnimations,
-                    skeleton: _buildSkeleton(),
-                    child: _buildContent(context, isEditing: isEditing),
+                    skeleton: _buildSkeleton(context, isCompact: isCompact),
+                    child: _buildContent(
+                      context,
+                      isEditing: isEditing,
+                      isCompact: isCompact,
+                    ),
                   ),
                 ),
               ),
-              _buildBottomButton(context, isEditing: isEditing),
+              _buildBottomButton(
+                context,
+                isEditing: isEditing,
+                isCompact: isCompact,
+              ),
             ],
           ),
         ),
@@ -374,109 +385,69 @@ class _AddEventPageState extends State<AddEventPage> {
     );
   }
 
-  Widget _buildContent(BuildContext context, {required bool isEditing}) {
+  Widget _buildContent(
+    BuildContext context, {
+    required bool isEditing,
+    required bool isCompact,
+  }) {
     final c = context.conv;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     return ListView(
       key: const ValueKey('content'),
-      padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+      padding: isCompact
+          ? const EdgeInsets.fromLTRB(22, 4, 22, 20)
+          : const EdgeInsets.fromLTRB(22, 8, 22, 24),
       children: [
         Text(
           'What are we\ntracking?',
           style: AppTypography.fraunces(
-            fontSize: 36,
+            fontSize: isCompact ? 28 : 36,
             fontWeight: FontWeight.w400,
             letterSpacing: -1.08,
             height: 1.1,
             color: c.ink,
           ),
         ),
-        const SizedBox(height: 26),
+        SizedBox(height: isCompact ? 14 : 26),
 
         // Name
         ConvEyebrow('Name'),
-        const SizedBox(height: 8),
+        SizedBox(height: isCompact ? 6 : 8),
         _NameField(controller: _nameController),
 
-        const SizedBox(height: 18),
+        SizedBox(height: isCompact ? 14 : 18),
 
-        // Time + Frequency row
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        // Time + Frequency
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stack = constraints.maxWidth < 300 || textScale >= 1.3;
+            final timeField = _buildTimeField(context, isCompact: isCompact);
+            final frequencyField = _buildFrequencyField(
+              context,
+              isCompact: isCompact,
+            );
+            if (stack) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ConvEyebrow('Time'),
-                  const SizedBox(height: 8),
-                  ConvCardSoft(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    onTap: () => _selectTime(context),
-                    child: Row(
-                      children: [
-                        Icon(Icons.schedule, size: 18, color: c.ink2),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _selectedTime.format(context),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.geistTabular(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w500,
-                              color: c.ink,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  timeField,
+                  SizedBox(height: isCompact ? 14 : 18),
+                  frequencyField,
                 ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ConvEyebrow('Frequency'),
-                  const SizedBox(height: 8),
-                  ConvCardSoft(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    onTap: () => _selectFrequency(context),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _frequency,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: c.ink,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.keyboard_arrow_down,
-                          size: 18,
-                          color: c.ink3,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: timeField),
+                const SizedBox(width: 10),
+                Expanded(child: frequencyField),
+              ],
+            );
+          },
         ),
 
-        const SizedBox(height: 22),
+        SizedBox(height: isCompact ? 16 : 22),
 
         // Day / Date
         if (_frequency == 'One-time') ...[
@@ -533,7 +504,7 @@ class _AddEventPageState extends State<AddEventPage> {
           ),
         ],
 
-        const SizedBox(height: 22),
+        SizedBox(height: isCompact ? 16 : 22),
 
         // Roster
         ConvEyebrow('Roster'),
@@ -559,15 +530,91 @@ class _AddEventPageState extends State<AddEventPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      isEditing
-                          ? 'change later'
-                          : 'change after creating',
+                      isEditing ? 'change later' : 'change after creating',
                       style: TextStyle(fontSize: 12, color: c.ink3),
                     ),
                   ],
                 ),
               ),
               Icon(Icons.chevron_right, size: 20, color: c.ink3),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimeField(BuildContext context, {required bool isCompact}) {
+    final c = context.conv;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ConvEyebrow('Time'),
+        SizedBox(height: isCompact ? 6 : 8),
+        ConvCardSoft(
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: isCompact ? 8 : 14,
+          ),
+          onTap: () => _selectTime(context),
+          child: Row(
+            children: [
+              Icon(Icons.schedule, size: 18, color: c.ink2),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _selectedTime.format(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.geistTabular(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: c.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFrequencyField(
+    BuildContext context, {
+    required bool isCompact,
+  }) {
+    final c = context.conv;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ConvEyebrow('Frequency'),
+        SizedBox(height: isCompact ? 6 : 8),
+        ConvCardSoft(
+          padding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: isCompact ? 8 : 14,
+          ),
+          onTap: () => _selectFrequency(context),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _frequency,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: c.ink,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.keyboard_arrow_down,
+                size: 18,
+                color: c.ink3,
+              ),
             ],
           ),
         ),
@@ -622,7 +669,11 @@ class _AddEventPageState extends State<AddEventPage> {
     }
   }
 
-  Widget _buildBottomButton(BuildContext context, {required bool isEditing}) {
+  Widget _buildBottomButton(
+    BuildContext context, {
+    required bool isEditing,
+    required bool isCompact,
+  }) {
     final c = context.conv;
     final label = isEditing ? 'Save changes' : 'Create event';
     final labelStyle = TextStyle(
@@ -647,8 +698,15 @@ class _AddEventPageState extends State<AddEventPage> {
             key: const ValueKey('save_event_button'),
             onTap: _saveEvent,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              child: Center(child: Text(label, style: labelStyle)),
+              padding: EdgeInsets.symmetric(vertical: isCompact ? 14 : 18),
+              child: Center(
+                child: Text(
+                  label,
+                  style: labelStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ),
           ),
         ),
@@ -658,7 +716,9 @@ class _AddEventPageState extends State<AddEventPage> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
+        padding: isCompact
+            ? const EdgeInsets.fromLTRB(22, 6, 22, 12)
+            : const EdgeInsets.fromLTRB(22, 8, 22, 22),
         child: !motion
             ? btn
             : Hero(
@@ -676,10 +736,16 @@ class _AddEventPageState extends State<AddEventPage> {
     );
   }
 
-  Widget _buildSkeleton() {
+  Widget _buildSkeleton(
+    BuildContext context, {
+    required bool isCompact,
+  }) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     return ListView(
       key: const ValueKey('skeleton'),
-      padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+      padding: isCompact
+          ? const EdgeInsets.fromLTRB(22, 4, 22, 20)
+          : const EdgeInsets.fromLTRB(22, 8, 22, 24),
       children: [
         AppShimmer(
           width: 220,
@@ -694,19 +760,34 @@ class _AddEventPageState extends State<AddEventPage> {
           borderRadius: BorderRadius.circular(8),
           disableAnimations: widget.disableAnimations,
         ),
-        const SizedBox(height: 28),
+        SizedBox(height: isCompact ? 14 : 28),
         _skelField(56),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(child: _skelField(56)),
-            const SizedBox(width: 10),
-            Expanded(child: _skelField(56)),
-          ],
+        SizedBox(height: isCompact ? 14 : 18),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stack = constraints.maxWidth < 300 || textScale >= 1.3;
+            if (stack) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _skelField(56),
+                  SizedBox(height: isCompact ? 14 : 18),
+                  _skelField(56),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: _skelField(56)),
+                const SizedBox(width: 10),
+                Expanded(child: _skelField(56)),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: isCompact ? 16 : 22),
         _skelField(48),
-        const SizedBox(height: 22),
+        SizedBox(height: isCompact ? 16 : 22),
         _skelField(56),
       ],
     );

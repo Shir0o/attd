@@ -12,6 +12,7 @@ import 'package:attendance_tracker/features/hub/data/event_repository.dart';
 import 'package:attendance_tracker/features/hub/domain/event.dart';
 import 'package:attendance_tracker/features/hub/presentation/add_event_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/mocks.dart';
@@ -254,7 +255,8 @@ void main() {
       frequency: 'Weekly',
       repeatingDays: const ['Sunday'],
       checkOnFollowUps: {
-        'm1': CheckOnFollowUp(flag: 'goneQuiet', lastPresent: DateTime(2025, 2, 3)),
+        'm1': CheckOnFollowUp(
+            flag: 'goneQuiet', lastPresent: DateTime(2025, 2, 3)),
       },
       checkOnStopFlagging: const {'m2'},
       createdAt: DateTime(2025, 1, 1),
@@ -479,7 +481,7 @@ void main() {
     await tester.pumpWidget(_wrap(
       AddEventPage(
         eventRepository: repository,
-          attendanceRepository: MockAttendanceRepository(),
+        attendanceRepository: MockAttendanceRepository(),
         disableAnimations: true,
       ),
     ));
@@ -502,7 +504,7 @@ void main() {
     await tester.pumpWidget(_wrap(
       AddEventPage(
         eventRepository: repository,
-          attendanceRepository: MockAttendanceRepository(),
+        attendanceRepository: MockAttendanceRepository(),
         disableAnimations: true,
       ),
     ));
@@ -538,7 +540,7 @@ void main() {
     await tester.pumpWidget(_wrap(
       AddEventPage(
         eventRepository: repository,
-          attendanceRepository: MockAttendanceRepository(),
+        attendanceRepository: MockAttendanceRepository(),
         eventToEdit: event,
         disableAnimations: true,
       ),
@@ -565,7 +567,7 @@ void main() {
     await tester.pumpWidget(_wrap(
       AddEventPage(
         eventRepository: repository,
-          attendanceRepository: MockAttendanceRepository(),
+        attendanceRepository: MockAttendanceRepository(),
         // disableAnimations omitted, defaults to false -> Hero path.
       ),
     ));
@@ -687,7 +689,8 @@ void main() {
     expect(find.textContaining('Error deleting event'), findsOneWidget);
   });
 
-  testWidgets('the editor no longer offers the grouping or fast marking presets',
+  testWidgets(
+      'the editor no longer offers the grouping or fast marking presets',
       (tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -713,4 +716,216 @@ void main() {
     expect(find.text('FAST MARKING MODE'), findsNothing);
     expect(find.byKey(const Key('markingModeDropdown')), findsNothing);
   });
+
+  testWidgets(
+      'small large-font viewport stacks time and frequency without clipping',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final repository = _EventRepository();
+    await tester.pumpWidget(
+      _wrap(
+        AddEventPage(
+          eventRepository: repository,
+          attendanceRepository: MockAttendanceRepository(),
+        ),
+      ),
+    );
+
+    // The skeleton also adapts to the compact stacked layout.
+    expect(find.byKey(const ValueKey('skeleton')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    expect(
+      tester.getRect(find.text('TIME')).bottom,
+      lessThanOrEqualTo(tester.getRect(find.text('FREQUENCY')).top),
+    );
+    final heading = tester.widget<Text>(find.text('What are we\ntracking?'));
+    expect(heading.style?.fontSize, 28);
+
+    final timeText = find.text('10:00 AM');
+    final frequencyText = find.text('Weekly');
+    expect(timeText, findsOneWidget);
+    expect(frequencyText, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(timeText).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(frequencyText).didExceedMaxLines,
+      isFalse,
+    );
+
+    final timeRect = tester.getRect(timeText);
+    final frequencyRect = tester.getRect(frequencyText);
+    final frequencyCard = find.ancestor(
+      of: frequencyText,
+      matching: find.byType(ConvCardSoft),
+    );
+    final save = find.byKey(const ValueKey('save_event_button'));
+    expect(frequencyCard, findsOneWidget);
+    expect(timeRect.top, greaterThanOrEqualTo(0));
+    expect(timeRect.bottom, lessThanOrEqualTo(568));
+    expect(frequencyRect.top, greaterThanOrEqualTo(0));
+    expect(frequencyRect.bottom, lessThanOrEqualTo(568));
+    expect(
+      tester.getRect(frequencyCard).bottom,
+      lessThanOrEqualTo(tester.getRect(save).top),
+    );
+
+    await tester.tap(find.byIcon(Icons.schedule));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(frequencyText);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bi-weekly'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bi-weekly'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), 'Small Screen Event');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(repository.createCount, 1);
+    expect(repository.events.single.title, 'Small Screen Event');
+    expect(repository.events.single.frequency, 'Bi-weekly');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('small large-font edit view stacks fields above the save button',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final createdAt = DateTime(2025, 1, 1);
+    final event = Event(
+      id: 'event-compact',
+      title: 'Choir',
+      time: const TimeOfDay(hour: 9, minute: 30),
+      frequency: 'Weekly',
+      repeatingDays: const ['Sunday'],
+      memberIds: const ['m1'],
+      createdAt: createdAt,
+    );
+    final repository = _EventRepository([event]);
+
+    await tester.pumpWidget(
+      _wrap(
+        AddEventPage(
+          eventRepository: repository,
+          attendanceRepository: MockAttendanceRepository(),
+          eventToEdit: event,
+          disableAnimations: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('EDIT EVENT'), findsOneWidget);
+
+    expect(
+      tester.getRect(find.text('TIME')).bottom,
+      lessThanOrEqualTo(tester.getRect(find.text('FREQUENCY')).top),
+    );
+    final heading = tester.widget<Text>(find.text('What are we\ntracking?'));
+    expect(heading.style?.fontSize, 28);
+
+    final timeText = find.text('9:30 AM');
+    final frequencyText = find.text('Weekly');
+    expect(timeText, findsOneWidget);
+    expect(frequencyText, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(timeText).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(frequencyText).didExceedMaxLines,
+      isFalse,
+    );
+
+    final frequencyCard = find.ancestor(
+      of: frequencyText,
+      matching: find.byType(ConvCardSoft),
+    );
+    final save = find.byKey(const ValueKey('save_event_button'));
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(
+      tester.getRect(frequencyCard).bottom,
+      lessThanOrEqualTo(tester.getRect(save).top),
+    );
+
+    await tester.tap(find.byIcon(Icons.schedule));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField), 'Choir Updated');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(repository.updateCount, 1);
+    expect(repository.events.single.id, 'event-compact');
+    expect(repository.events.single.title, 'Choir Updated');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (label, size, stacked) in [
+    ('phone', const Size(390, 844), false),
+    ('tall narrow', const Size(320, 700), true),
+  ]) {
+    testWidgets('non-compact $label layout adapts at 1.0x', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        _wrap(
+          AddEventPage(
+            eventRepository: _EventRepository(),
+            attendanceRepository: MockAttendanceRepository(),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('skeleton')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final heading = tester.widget<Text>(
+        find.text('What are we\ntracking?'),
+      );
+      expect(heading.style?.fontSize, 36);
+      final timeLabel = tester.getRect(find.text('TIME'));
+      final frequencyLabel = tester.getRect(find.text('FREQUENCY'));
+      if (stacked) {
+        expect(
+          timeLabel.bottom,
+          lessThanOrEqualTo(frequencyLabel.top),
+        );
+      } else {
+        expect(timeLabel.top, frequencyLabel.top);
+        expect(timeLabel.right, lessThan(frequencyLabel.left));
+      }
+    });
+  }
 }
