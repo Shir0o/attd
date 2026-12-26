@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -87,7 +88,9 @@ class _MembersPageState extends State<MembersPage> {
         });
       }
     } catch (e) {
-      debugPrint('Error loading usage stats: $e');
+      if (kDebugMode) {
+        debugPrint('Error loading usage stats: $e');
+      }
     }
   }
 

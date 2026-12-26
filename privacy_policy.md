@@ -20,7 +20,7 @@ If you choose **Hand off** on an event, the app creates a plain, unencrypted fil
 - Exports and backups contain attendance data only. They do not contain your Google sign-in, the Apps Script URL or the CISA sync token.
 
 ### Crash Diagnostics (Opt-In, Firebase Crashlytics)
-The app uses **Firebase Crashlytics** (a Google service) for crash reporting, and it is **off unless you agree**. On first launch the app asks whether to send crash diagnostics; you can change your answer at any time in **Settings > Privacy > Anonymous Crash Diagnostics**. Until you agree, collection is disabled and nothing is sent.
+The app uses **Firebase Crashlytics** (a Google service) for crash reporting, and it is **off unless you agree**. On first launch the app asks whether to send crash diagnostics; you can change your answer at any time in **Settings > Privacy > Crash Diagnostics**. Until you agree, collection is disabled and nothing is sent.
 
 When it is on, Crashlytics receives crash and error reports: the error message and stack trace, the app version, device model and operating system version, a random Crashlytics installation identifier, and a few operational labels (such as which operation or screen failed). The app does not attach names, email addresses, roster records or tokens to these reports. Google processes this data as our service provider; see the [Firebase privacy information](https://firebase.google.com/support/privacy).
 
@@ -66,7 +66,7 @@ We **do not sell or share** personal information, as those terms are defined in 
 - **Local data:** stays on your device until you delete it. You can delete individual records in the app, or delete all app data by clearing the app's storage in your device settings or uninstalling the app. On iOS, the Keychain can keep the CISA sync token after the app is uninstalled; the app deletes it the first time it is opened after being installed again. To remove it without reinstalling, clear the token in Settings before uninstalling.
 - **Drive data:** turn off Drive sync or sign out in Settings, then delete the **Attendance Tracker Data** folder from your Google Drive and empty the trash. You can also remove the app's access in your Google Account's security settings.
 - **Apps Script and CISA data:** stored in systems you control; delete it there.
-- **Crash diagnostics:** turn off **Anonymous Crash Diagnostics** in Settings to stop sending reports. Firebase Crashlytics keeps crash reports for 90 days. To ask us to delete reports sooner, contact us below.
+- **Crash diagnostics:** turn off **Crash Diagnostics** in Settings to stop sending reports. Firebase Crashlytics keeps crash reports for 90 days. To ask us to delete reports sooner, contact us below.
 - **Credentials:** clearing the CISA token in Settings deletes it from the device.
 
 ## 6. Security
