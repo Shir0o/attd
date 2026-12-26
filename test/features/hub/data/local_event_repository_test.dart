@@ -226,6 +226,52 @@ void main() {
       expect((await reloaded.findEventById('active'))?.title, 'Active');
     });
 
+    test('pruneSoftDeleted deletes .bak snapshots that retain tombstones',
+        () async {
+      final now = DateTime(2026, 5, 17);
+      final staleDeleted = Event(
+        id: 'old',
+        title: 'Old Deleted',
+        time: const TimeOfDay(hour: 9, minute: 0),
+        frequency: 'Weekly',
+        createdAt: now.subtract(const Duration(days: 40)),
+        deletedAt: now.subtract(const Duration(days: 30)),
+      );
+      final main = File('${tempDir.path}/events.json');
+      final backup = File('${tempDir.path}/events.json.bak');
+      await main.writeAsString(jsonEncode([staleDeleted.toJson()]));
+      await backup.writeAsString(jsonEncode([staleDeleted.toJson()]));
+
+      await repository.pruneSoftDeleted(now.subtract(const Duration(days: 7)));
+
+      expect(backup.existsSync(), isFalse);
+      final raw = jsonDecode(await main.readAsString()) as List;
+      expect(raw, isEmpty);
+    });
+
+    test('pruneSoftDeleted removes stale .bak even when main is already clean',
+        () async {
+      final now = DateTime(2026, 5, 17);
+      final main = File('${tempDir.path}/events.json');
+      final backup = File('${tempDir.path}/events.json.bak');
+      await main.writeAsString('[]');
+      await backup.writeAsString(jsonEncode([
+        {
+          'id': 'old',
+          'title': 'Old Deleted',
+          'time': '09:00',
+          'frequency': 'Weekly',
+          'createdAt': now.subtract(const Duration(days: 40)).toIso8601String(),
+          'deletedAt': now.subtract(const Duration(days: 30)).toIso8601String(),
+        }
+      ]));
+
+      await repository.pruneSoftDeleted(now.subtract(const Duration(days: 7)));
+
+      expect(backup.existsSync(), isFalse);
+      expect(await main.readAsString(), '[]');
+    });
+
     test('loadRawEvents recovers from healthy backup file when main file is corrupted', () async {
       final mainFile = File('${tempDir.path}/events.json');
       final backupFile = File('${tempDir.path}/events.json.bak');

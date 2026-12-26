@@ -64,7 +64,7 @@ class LocalJsonSessionRepository implements SessionRepository {
     return _activeSessionsCache!;
   }
 
-  Future<void> _saveToFile(List<Session> sessions) async {
+  Future<bool> _saveToFile(List<Session> sessions) async {
     _sessionsCache = sessions;
     _activeSessionsCache = sessions.where((s) => s.deletedAt == null).toList()
       ..sort((a, b) => b.sessionDate.compareTo(a.sessionDate));
@@ -89,12 +89,26 @@ class LocalJsonSessionRepository implements SessionRepository {
 
       // 3. Move temp to current (Atomic rename)
       await tempFile.rename(file.path);
+      return true;
     } catch (e, st) {
       _log.error('Error during atomic save', e, st);
       // If we failed, try to restore current from backup if possible
       if (await backupFile.exists() && !await file.exists()) {
         await backupFile.copy(file.path);
       }
+      return false;
+    }
+  }
+
+  /// Deletes the rotated backup so it cannot keep expired tombstones.
+  Future<void> _deleteBackupFile() async {
+    try {
+      final backupFile = File('${(await _storageFile).path}.bak');
+      if (await backupFile.exists()) {
+        await backupFile.delete();
+      }
+    } catch (e, st) {
+      _log.warning('Could not remove sessions backup file', e, st);
     }
   }
 
@@ -285,14 +299,14 @@ class LocalJsonSessionRepository implements SessionRepository {
     }).toList();
 
     if (changed) {
-      await _saveToFile(prunedSessions);
-      
+      final saved = await _saveToFile(prunedSessions);
+
       // Also clean up history for pruned sessions
       final prunedIds = allSessions
           .where((s) => s.deletedAt != null && s.deletedAt!.isBefore(threshold))
           .map((s) => s.id)
           .toSet();
-      
+
       if (prunedIds.isNotEmpty) {
         await _loadHistory();
         bool historyChanged = false;
@@ -306,6 +320,13 @@ class LocalJsonSessionRepository implements SessionRepository {
           await _saveHistory();
         }
       }
+      if (saved) {
+        await _deleteBackupFile();
+      }
+    } else {
+      // The main file may already be clean while a rotated backup still holds
+      // expired tombstones from an earlier save.
+      await _deleteBackupFile();
     }
   }
 
@@ -374,7 +395,6 @@ class LocalJsonSessionRepository implements SessionRepository {
     await _saveToFile(sessions);
     await refresh();
   }
-
 
   @override
   Future<Session?> findSessionById(String id) async {

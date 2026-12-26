@@ -68,7 +68,8 @@ class LocalBackupService {
 
   /// Extracts [zipFile] over the local data files. The current files are
   /// copied to `<name>.restore.bak` first; a malformed archive is rejected
-  /// before anything is written. Returns the names of the restored files.
+  /// before anything is written. The copies are deleted once every file has
+  /// been replaced. Returns the names of the restored files.
   Future<List<String>> restoreFromBackup(File zipFile) async {
     final docsDir = await _documentsDirectoryProvider();
     final archive = ZipDecoder().decodeBytes(await zipFile.readAsBytes());
@@ -133,6 +134,19 @@ class LocalBackupService {
         if (await file.exists()) {
           await file.delete();
         }
+      }
+    }
+
+    // The restore is complete; the rollback copies would otherwise keep old
+    // plaintext JSON (including tombstones) past the retention window.
+    for (final name in contents.keys) {
+      final backup = File(p.join(docsDir.path, '$name.restore.bak'));
+      try {
+        if (await backup.exists()) {
+          await backup.delete();
+        }
+      } catch (e, st) {
+        _log.warning('Could not remove restore backup for $name', e, st);
       }
     }
 

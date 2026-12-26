@@ -113,7 +113,7 @@ void main() {
     expect(sharedText, 'Localized backup');
   });
 
-  test('restoreFromBackup replaces files and keeps .restore.bak copies',
+  test('restoreFromBackup replaces files and removes .restore.bak copies',
       () async {
     await File(p.join(tempDir.path, 'sessions.json'))
         .writeAsString('[{"id":"old"}]');
@@ -136,9 +136,12 @@ void main() {
       '[{"id":"new"}]',
     );
     expect(
-      await File(p.join(tempDir.path, 'sessions.json.restore.bak'))
-          .readAsString(),
-      '[{"id":"old"}]',
+      File(p.join(tempDir.path, 'sessions.json.restore.bak')).existsSync(),
+      isFalse,
+    );
+    expect(
+      File(p.join(tempDir.path, 'families.json.restore.bak')).existsSync(),
+      isFalse,
     );
     expect(
       File(p.join(tempDir.path, 'sessions_history.json')).existsSync(),

@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../settings/application/app_lock_controller.dart';
 import '../../settings/application/theme_controller.dart';
+import '../data/apps_script_boilerplate.dart';
+import '../data/google_sheets_secret_store.dart';
 import '../data/google_sheets_service.dart';
 import '../data/cisa_sync_service.dart';
 import '../application/developer_unlock.dart';
@@ -49,6 +51,7 @@ class SettingsPage extends StatefulWidget {
     this.crashReportingService,
     this.reminderSettingsController,
     this.reminderService,
+    this.googleSheetsSecretStore,
     this.disableAnimations = false,
   });
 
@@ -63,6 +66,7 @@ class SettingsPage extends StatefulWidget {
   final CrashReportingService? crashReportingService;
   final ReminderSettingsController? reminderSettingsController;
   final AttendanceReminderService? reminderService;
+  final GoogleSheetsSecretStore? googleSheetsSecretStore;
   final bool disableAnimations;
 
   @override
@@ -71,9 +75,13 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   final _googleSheetsService = GoogleSheetsService();
+  late final GoogleSheetsSecretStore _sheetsSecretStore;
   final _sheetsUrlController = TextEditingController();
+  final _sheetsSecretController = TextEditingController();
   final _cisaSyncService = CisaSyncService();
   bool _isSavingUrl = false;
+  bool _isSavingSecret = false;
+  GoogleSheetsSecretStatus _sheetsSecretStatus = GoogleSheetsSecretStatus.ok;
   bool _isInitialLoading = true;
   bool _isOperating = false;
   bool _restoring = false;
@@ -84,6 +92,8 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
+    _sheetsSecretStore =
+        widget.googleSheetsSecretStore ?? GoogleSheetsSecretStore();
     _loadIntegrationSettings();
   }
 
@@ -126,8 +136,8 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('Restore from local backup?'),
         content: const Text(
           'This replaces the sessions, families, events and history on this '
-          'device with the selected ZIP. A .restore.bak copy of each current '
-          'file is kept next to it.',
+          'device with the selected ZIP. Previous copies are kept only while the '
+          'restore runs and are removed once it succeeds.',
         ),
         actions: [
           TextButton(
@@ -178,10 +188,13 @@ class _SettingsPageState extends State<SettingsPage> {
       await Future.delayed(const Duration(milliseconds: 800));
     }
     final devUnlocked = await _developerUnlock.isUnlocked();
+    final secretRead = await _sheetsSecretStore.read();
     if (!mounted) return;
     setState(() {
       _devUnlocked = devUnlocked;
       _sheetsUrlController.text = prefs.getString('googleSheetsUrl') ?? '';
+      _sheetsSecretController.text = secretRead.secret;
+      _sheetsSecretStatus = secretRead.status;
       _isInitialLoading = false;
     });
   }
@@ -233,10 +246,40 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() => _isSavingUrl = false);
   }
 
+  Future<void> _saveGoogleSheetsSecret(String secret) async {
+    if (_sheetsSecretStatus == GoogleSheetsSecretStatus.unavailable) return;
+    setState(() {
+      _isSavingSecret = true;
+      _sheetsSecretStatus = GoogleSheetsSecretStatus.ok;
+    });
+    String? error;
+    try {
+      await _sheetsSecretStore.write(secret);
+    } catch (_) {
+      error = 'Could not save the Sync Secret.';
+    }
+    if (!mounted) return;
+    setState(() => _isSavingSecret = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+    }
+  }
+
+  String? get _sheetsSecretMessage => switch (_sheetsSecretStatus) {
+        GoogleSheetsSecretStatus.unavailable =>
+          'Could not read the saved secret from secure storage. Reopen Settings to try again.',
+        GoogleSheetsSecretStatus.lost =>
+          'The saved secret could not be recovered. Enter it again.',
+        GoogleSheetsSecretStatus.ok => null,
+      };
+
   @override
   void dispose() {
     _googleSheetsService.close();
     _sheetsUrlController.dispose();
+    _sheetsSecretController.dispose();
     _cisaSyncService.close();
     super.dispose();
   }
@@ -568,7 +611,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                                         ),
                                                         _googleSheetsService
                                                             .syncAttendance(
-                                                                url),
+                                                          url,
+                                                          secret:
+                                                              _sheetsSecretController
+                                                                  .text,
+                                                        ),
                                                       ]);
                                                       _markDataModified();
                                                       scaffoldMessenger
@@ -687,6 +734,12 @@ class _SettingsPageState extends State<SettingsPage> {
                           isSavingUrl: _isSavingUrl,
                           sheetsUrlController: _sheetsUrlController,
                           onSave: _saveGoogleSheetsUrl,
+                          isSavingSecret: _isSavingSecret,
+                          sheetsSecretController: _sheetsSecretController,
+                          secretMessage: _sheetsSecretMessage,
+                          secretReadOnly: _sheetsSecretStatus ==
+                              GoogleSheetsSecretStatus.unavailable,
+                          onSaveSecret: _saveGoogleSheetsSecret,
                         ),
                         if (_devUnlocked)
                           _SettingRow(
@@ -1349,102 +1402,45 @@ class _SettingsPageState extends State<SettingsPage> {
 
 // ── Google Sheets Section (inside Cloud Sync card) ────────────────────────────
 
-class _GoogleSheetsSection extends StatelessWidget {
+class _GoogleSheetsSection extends StatefulWidget {
   const _GoogleSheetsSection({
     required this.isSavingUrl,
     required this.sheetsUrlController,
     required this.onSave,
+    required this.isSavingSecret,
+    required this.sheetsSecretController,
+    required this.secretMessage,
+    required this.secretReadOnly,
+    required this.onSaveSecret,
   });
 
   final bool isSavingUrl;
   final TextEditingController sheetsUrlController;
   final ValueChanged<String> onSave;
+  final bool isSavingSecret;
+  final TextEditingController sheetsSecretController;
+  final String? secretMessage;
+  final bool secretReadOnly;
+  final ValueChanged<String> onSaveSecret;
+
+  @override
+  State<_GoogleSheetsSection> createState() => _GoogleSheetsSectionState();
+}
+
+class _GoogleSheetsSectionState extends State<_GoogleSheetsSection> {
+  bool _obscureSecret = true;
 
   @override
   Widget build(BuildContext context) {
-    // The Apps Script code to copy
-    const script = r'''function doGet(e) {
-  return ContentService.createTextOutput("The Attendance API is running successfully.");
-}
-
-function doPost(e) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sheet = ss.getSheetByName("Raw Logs");
-    
-    // 1. Setup Sheet and Headers
-    if (!sheet) {
-      sheet = ss.insertSheet("Raw Logs");
-    }
-    
-    // Lock in the 6-column header. Changed "Points" to "Attendance Value"
-    sheet.getRange(1, 1, 1, 6).setValues([["Sync Time", "Meeting Date", "Event", "Member", "Is Present", "Attendance Value"]])
-         .setFontWeight("bold").setBackground("#f3f3f3");
-    sheet.setFrozenRows(1);
-
-    const data = JSON.parse(e.postData.contents);
-    const syncTime = data.date || new Date().toISOString(); 
-    
-    let newData = [];
-
-    // 2. Process incoming app records (No merging, just mapping)
-    data.records.forEach(record => {
-      // If a record is explicitly marked as deleted in the app's DB, we just skip it
-      const isDeleted = (record.status && record.status.toLowerCase() === 'deleted') || 
-                        (record.action && record.action.toLowerCase() === 'delete');
-      
-      if (!isDeleted) {
-        let meetingDate = record.date || "";
-        let event = record.event || "";
-        let member = record.member || "";
-
-        // Extract clean names/dates if structured fields are missing
-        if (!event || !member) {
-          const rawName = record.name || "";
-          const match = rawName.match(/^\[(.*?)\]\s*(.*?)\s+-\s+(.*)$/);
-          if (match) {
-            meetingDate = meetingDate || match[1].trim();
-            event = event || match[2].trim();
-            member = member || match[3].trim();
-          } else {
-            member = member || rawName;
-          }
-        }
-
-        // Generate the boolean and the numeric value for the Pivot Table
-        const isPresent = (record.status && record.status.toLowerCase() === 'present');
-        const attendanceValue = isPresent ? 1 : 0; 
-        
-        // Push cleanly formatted row to our array
-        newData.push([syncTime, meetingDate, event, member, isPresent, attendanceValue]);
-      }
-    });
-
-    // 3. WIPE AND REPLACE
-    // Clear all existing data (leaving the header untouched)
-    if (sheet.getLastRow() > 1) {
-      sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).clearContent();
-    }
-    
-    // Dump the fresh app database into the sheet
-    if (newData.length > 0) {
-      sheet.getRange(2, 1, newData.length, 6).setValues(newData);
-    }
-
-    return ContentService.createTextOutput(JSON.stringify({
-      "status": "success", 
-      "totalRows": newData.length,
-      "message": "Sheet wiped and fully replaced."
-    })).setMimeType(ContentService.MimeType.JSON);
-
-  } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({
-      "status": "error", 
-      "message": error.message
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}''';
-
+    final isSavingUrl = widget.isSavingUrl;
+    final sheetsUrlController = widget.sheetsUrlController;
+    final onSave = widget.onSave;
+    final isSavingSecret = widget.isSavingSecret;
+    final sheetsSecretController = widget.sheetsSecretController;
+    final secretMessage = widget.secretMessage;
+    final secretReadOnly = widget.secretReadOnly;
+    final onSaveSecret = widget.onSaveSecret;
+    const script = appsScriptSyncBoilerplate;
     final c = context.conv;
     return ConvCardSoft(
       padding: const EdgeInsets.all(16),
@@ -1472,8 +1468,12 @@ function doPost(e) {
           const SizedBox(height: 16),
           Text(
             '1. Create a Google Sheet and open Extensions > Apps Script.\n'
-            '2. Paste the copied script, Deploy as Web App (Anyone).\n'
-            '3. Paste the deployment URL below.',
+            '2. Paste the copied script.\n'
+            '3. Under Project Settings > Script Properties, add '
+            'ATTENDANCE_SYNC_TOKEN with the same value as Sync Secret.\n'
+            '4. Deploy as Web App (Execute as: Me, Who has access: Anyone).\n'
+            '5. Paste the deployment URL and Sync Secret below.\n'
+            'Existing deployments must be updated and redeployed this way.',
             style: AppTypography.geist(
               fontSize: 14,
               color: c.ink3,
@@ -1482,6 +1482,7 @@ function doPost(e) {
           ),
           const SizedBox(height: 16),
           TextField(
+            key: const ValueKey('google_sheets_url_field'),
             controller: sheetsUrlController,
             decoration: InputDecoration(
               labelText: 'Web App URL',
@@ -1513,6 +1514,71 @@ function doPost(e) {
             ),
             onChanged: onSave,
           ),
+          const SizedBox(height: 16),
+          TextField(
+            key: const ValueKey('google_sheets_secret_field'),
+            controller: sheetsSecretController,
+            obscureText: _obscureSecret,
+            readOnly: secretReadOnly,
+            decoration: InputDecoration(
+              labelText: 'Sync Secret',
+              hintText: 'Shared secret for ATTENDANCE_SYNC_TOKEN',
+              errorText: secretMessage,
+              errorMaxLines: 2,
+              border: const OutlineInputBorder(),
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      _obscureSecret ? Icons.visibility_off : Icons.visibility,
+                      size: 20,
+                    ),
+                    tooltip: _obscureSecret ? 'Show Secret' : 'Hide Secret',
+                    onPressed: () {
+                      setState(() => _obscureSecret = !_obscureSecret);
+                    },
+                  ),
+                  if (sheetsSecretController.text.isNotEmpty && !secretReadOnly)
+                    IconButton(
+                      icon: const Icon(Icons.clear, size: 20),
+                      tooltip: 'Clear Secret',
+                      onPressed: () {
+                        sheetsSecretController.clear();
+                        onSaveSecret('');
+                        setState(() {});
+                      },
+                    ),
+                  if (isSavingSecret)
+                    const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Padding(
+                        padding: EdgeInsets.all(4.0),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            onChanged: (value) {
+              onSaveSecret(value);
+              setState(() {});
+            },
+          ),
+          if (sheetsUrlController.text.trim().isNotEmpty &&
+              sheetsSecretController.text.trim().isEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Sync Secret is not set. Add one and redeploy the Apps Script '
+              'so only this app can write to your sheet.',
+              style: AppTypography.geist(
+                fontSize: 13,
+                color: c.ink3,
+                height: 1.4,
+              ),
+            ),
+          ],
         ],
       ),
     );

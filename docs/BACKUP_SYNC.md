@@ -37,8 +37,8 @@ The app uses a **merge-based sync** strategy with Google Drive as the cloud stor
 #### 1. Optimistic Concurrency Control (ETags)
 Use Google Drive's file revision IDs to detect concurrent edits. Before uploading merged data, check that the revision hasn't changed since download. If it has, re-download, re-merge, and retry. This prevents the race condition where two devices sync simultaneously and one overwrites the other's merge.
 
-#### 2. Soft-Delete Pruning / Tombstone TTL
-Soft-deleted items accumulate in JSON files indefinitely. Implement a time-to-live (e.g., 90 days) after which soft-deleted items are physically removed. This keeps file sizes manageable.
+#### 2. Soft-Delete Pruning / Tombstone TTL (Implemented)
+`DataMaintenanceService` prunes soft-deleted items after 90 days. Each repository also removes its rotated `.bak` snapshot when pruning completes, so expired tombstones cannot survive in a backup file. A successful local backup restore removes the temporary `.restore.bak` copies it created; they are kept only if the restore fails and rolls back.
 
 #### 3. Device ID in Sync Metadata
 Generate a UUID per device (stored in SharedPreferences) and include it in each sync write. This enables debugging multi-device conflicts and tracking which device last wrote each file.

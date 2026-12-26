@@ -12,6 +12,17 @@ import '../../../core/logging/app_logger.dart';
 
 final _log = AppLogger('GoogleSheets');
 
+/// Thrown when the Apps Script rejects a sync with a JSON error response
+/// (for example, an unauthorized or missing shared secret).
+class GoogleSheetsSyncException implements Exception {
+  const GoogleSheetsSyncException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'Google Sheets sync failed: $message';
+}
+
 class GoogleSheetsService {
   GoogleSheetsService({http.Client? client})
       : _client = client ?? http.Client(),
@@ -22,7 +33,7 @@ class GoogleSheetsService {
 
   static const String _lastSheetsSyncKey = 'last_sheets_sync_time';
 
-  Future<void> syncAttendance(String webAppUrl) async {
+  Future<void> syncAttendance(String webAppUrl, {String secret = ''}) async {
     final trimmedUrl = webAppUrl.trim();
     if (trimmedUrl.isEmpty) return;
 
@@ -45,6 +56,11 @@ class GoogleSheetsService {
         return;
       }
 
+      final trimmedSecret = secret.trim();
+      if (trimmedSecret.isNotEmpty) {
+        payload['syncToken'] = trimmedSecret;
+      }
+
       final request = http.Request('POST', uri)
         ..followRedirects = false
         ..headers.addAll({
@@ -55,6 +71,11 @@ class GoogleSheetsService {
       final response = await http.Response.fromStream(streamed);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
+        final failure = _errorMessageFrom(response.body);
+        if (failure != null) {
+          _log.warning('Google Sheets sync rejected: $failure');
+          throw GoogleSheetsSyncException(failure);
+        }
         await prefs.setString(
             _lastSheetsSyncKey, DateTime.now().toIso8601String());
       }
@@ -70,6 +91,20 @@ class GoogleSheetsService {
     if (_ownsClient) {
       _client.close();
     }
+  }
+
+  String? _errorMessageFrom(String body) {
+    if (body.trim().isEmpty) return null;
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map && decoded['status'] == 'error') {
+        final message = decoded['message'];
+        return message is String && message.isNotEmpty ? message : 'error';
+      }
+    } catch (_) {
+      // Plain-text or non-JSON success bodies are treated as success.
+    }
+    return null;
   }
 
   Future<Map<String, dynamic>?> _buildPayload(DateTime since) async {

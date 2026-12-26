@@ -7,6 +7,7 @@ import 'package:attendance_tracker/features/settings/application/theme_controlle
 import 'package:attendance_tracker/features/settings/data/drive_service.dart';
 import 'package:attendance_tracker/features/settings/data/background_sync_service.dart';
 import 'package:attendance_tracker/features/settings/data/local_backup_service.dart';
+import 'package:attendance_tracker/features/settings/data/google_sheets_secret_store.dart';
 import 'package:attendance_tracker/features/settings/presentation/settings_page.dart';
 import 'package:attendance_tracker/core/crashlytics/crash_reporting_service.dart';
 import 'package:attendance_tracker/core/design/widgets/conv_primitives.dart';
@@ -27,6 +28,22 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockBackgroundSyncService extends Mock implements BackgroundSyncService {}
+
+class _FakeSheetsSecretStore extends Fake implements GoogleSheetsSecretStore {
+  String stored = '';
+  GoogleSheetsSecretStatus status = GoogleSheetsSecretStatus.ok;
+  final List<String> writes = [];
+
+  @override
+  Future<GoogleSheetsSecretRead> read() async =>
+      GoogleSheetsSecretRead(stored, status);
+
+  @override
+  Future<void> write(String secret) async {
+    stored = secret.trim();
+    writes.add(stored);
+  }
+}
 
 class MockAttendanceRepository extends AttendanceRepository {
   @override
@@ -269,6 +286,7 @@ Widget _settingsPage({
   FakeDriveService? driveService,
   FakeLocalBackupService? localBackupService,
   AppLockController? appLockController,
+  GoogleSheetsSecretStore? googleSheetsSecretStore,
 }) {
   return MaterialApp(
     home: SettingsPage(
@@ -280,6 +298,8 @@ Widget _settingsPage({
       sessionRepository: MockSessionRepository(),
       appLockController: appLockController,
       backgroundSyncService: _stubBackgroundSync(),
+      googleSheetsSecretStore:
+          googleSheetsSecretStore ?? _FakeSheetsSecretStore(),
     ),
   );
 }
@@ -405,6 +425,7 @@ void main() {
           attendanceRepository: MockAttendanceRepository(),
           eventRepository: MockEventRepository(),
           sessionRepository: MockSessionRepository(),
+          googleSheetsSecretStore: _FakeSheetsSecretStore(),
         ),
       ),
     );
@@ -1025,23 +1046,32 @@ void main() {
   });
 
   testWidgets('Sheets URL save and clear', (tester) async {
-    await tester.pumpWidget(_settingsPage(themeController: themeController));
+    await tester.pumpWidget(
+      _settingsPage(
+        themeController: themeController,
+        googleSheetsSecretStore: _FakeSheetsSecretStore(),
+      ),
+    );
     await tester.pumpAndSettle();
 
+    final urlField = find.byKey(const ValueKey('google_sheets_url_field'));
     await tester.dragUntilVisible(
-      find.byType(TextField),
+      urlField,
       find.byType(ListView),
       const Offset(0, -200),
     );
     await tester.enterText(
-        find.byType(TextField), 'https://script.google.com/macros/s/abc/exec');
+        urlField, 'https://script.google.com/macros/s/abc/exec');
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('googleSheetsUrl'),
         'https://script.google.com/macros/s/abc/exec');
 
     // Tap clear button.
-    await tester.tap(find.byIcon(Icons.clear));
+    await tester.tap(find.descendant(
+      of: urlField,
+      matching: find.byIcon(Icons.clear),
+    ));
     await tester.pumpAndSettle();
     expect(prefs.getString('googleSheetsUrl'), '');
   });
@@ -1050,16 +1080,22 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'googleSheetsUrl': 'https://script.google.com/macros/s/abc/exec',
     });
-    await tester.pumpWidget(_settingsPage(themeController: themeController));
+    await tester.pumpWidget(
+      _settingsPage(
+        themeController: themeController,
+        googleSheetsSecretStore: _FakeSheetsSecretStore(),
+      ),
+    );
     await tester.pumpAndSettle();
 
+    final urlField = find.byKey(const ValueKey('google_sheets_url_field'));
     await tester.dragUntilVisible(
-      find.byType(TextField),
+      urlField,
       find.byType(ListView),
       const Offset(0, -200),
     );
     await tester.enterText(
-      find.byType(TextField),
+      urlField,
       'http://script.google.com/macros/s/abc/exec',
     );
     await tester.pumpAndSettle();
@@ -1069,6 +1105,31 @@ void main() {
       'https://script.google.com/macros/s/abc/exec',
     );
     expect(find.text('URL must use HTTPS (https://).'), findsOneWidget);
+  });
+
+  testWidgets('Sheets Sync Secret saves through the secure store',
+      (tester) async {
+    final secretStore = _FakeSheetsSecretStore();
+    await tester.pumpWidget(
+      _settingsPage(
+        themeController: themeController,
+        googleSheetsSecretStore: secretStore,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final secretField =
+        find.byKey(const ValueKey('google_sheets_secret_field'));
+    await tester.dragUntilVisible(
+      secretField,
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.enterText(secretField, 'my-secret');
+    await tester.pumpAndSettle();
+
+    expect(secretStore.stored, 'my-secret');
+    expect(secretStore.writes, contains('my-secret'));
   });
 
   testWidgets('Auto-Sync status renders without toggles when signed in',

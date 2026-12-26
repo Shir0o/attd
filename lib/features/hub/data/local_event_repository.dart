@@ -93,7 +93,26 @@ class LocalJsonEventRepository implements EventRepository {
 
     if (changed) {
       _cache = prunedEvents;
-      await _save();
+      final saved = await _save();
+      if (saved) {
+        await _deleteBackupFile();
+      }
+    } else {
+      // The main file may already be clean while a rotated backup still holds
+      // expired tombstones from an earlier save.
+      await _deleteBackupFile();
+    }
+  }
+
+  /// Deletes the rotated backup so it cannot keep expired tombstones.
+  Future<void> _deleteBackupFile() async {
+    try {
+      final backupFile = File('${(await _storageFile).path}.bak');
+      if (await backupFile.exists()) {
+        await backupFile.delete();
+      }
+    } catch (e, st) {
+      _log.warning('Could not remove events backup file', e, st);
     }
   }
 
@@ -115,7 +134,7 @@ class LocalJsonEventRepository implements EventRepository {
     _initialized = true;
   }
 
-  Future<void> _save() async {
+  Future<bool> _save() async {
     final file = await _storageFile;
     final tempFile = File('${file.path}.tmp');
     final backupFile = File('${file.path}.bak');
@@ -134,15 +153,17 @@ class LocalJsonEventRepository implements EventRepository {
 
       // 3. Move temp to current (Atomic rename)
       await tempFile.rename(file.path);
+      _controller.add(_cache.where((e) => e.deletedAt == null).toList());
+      return true;
     } catch (e, st) {
       _log.error('Error during events save', e, st);
       // Restore from backup if possible
       if (await backupFile.exists() && !await file.exists()) {
         await backupFile.copy(file.path);
       }
+      _controller.add(_cache.where((e) => e.deletedAt == null).toList());
+      return false;
     }
-    
-    _controller.add(_cache.where((e) => e.deletedAt == null).toList());
   }
 
   @override
@@ -156,7 +177,6 @@ class LocalJsonEventRepository implements EventRepository {
     _cache = List<Event>.from(events);
     await _save();
   }
-
 
   @override
   Future<void> createEvent(Event event) async {
