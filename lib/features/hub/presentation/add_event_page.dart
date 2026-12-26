@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
@@ -115,7 +116,9 @@ class _AddEventPageState extends State<AddEventPage> {
           });
         }
       } catch (e) {
-        debugPrint('Error loading linked sessions: $e');
+        if (kDebugMode) {
+          debugPrint('Error loading linked sessions: $e');
+        }
       }
     }
 

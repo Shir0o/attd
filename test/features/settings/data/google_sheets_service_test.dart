@@ -126,8 +126,10 @@ void main() {
         'last_sheets_sync_time': '2026-05-16T00:00:00.000',
       });
 
+      http.Request? capturedRequest;
       final receivedBodies = <String>[];
       final client = MockClient((request) async {
+        capturedRequest = request;
         receivedBodies.add(request.body);
         return http.Response('', HttpStatus.ok);
       });
@@ -137,6 +139,8 @@ void main() {
       );
 
       expect(receivedBodies, hasLength(1));
+      expect(capturedRequest, isNotNull);
+      expect(capturedRequest!.followRedirects, isFalse);
       final payload = jsonDecode(receivedBodies.single) as Map<String, dynamic>;
       final records = payload['records'] as List<dynamic>;
       expect(records, hasLength(2));

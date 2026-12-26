@@ -45,11 +45,14 @@ class GoogleSheetsService {
         return;
       }
 
-      final response = await _client.post(
-        uri,
-        body: jsonEncode(payload),
-        headers: {'Content-Type': 'text/plain'},
-      );
+      final request = http.Request('POST', uri)
+        ..followRedirects = false
+        ..headers.addAll({
+          'Content-Type': 'text/plain',
+        })
+        ..body = jsonEncode(payload);
+      final streamed = await _client.send(request);
+      final response = await http.Response.fromStream(streamed);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         await prefs.setString(

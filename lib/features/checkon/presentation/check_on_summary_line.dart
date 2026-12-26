@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/design/widgets/conv_widgets.dart';
@@ -53,7 +54,9 @@ class _CheckOnSummaryLineState extends State<CheckOnSummaryLine> {
       final sessions = await widget.sessionRepository.loadSessions();
       if (mounted) setState(() => _sessions = sessions);
     } catch (e) {
-      debugPrint('Error loading who to check on: $e');
+      if (kDebugMode) {
+        debugPrint('Error loading who to check on: $e');
+      }
     }
   }
 
