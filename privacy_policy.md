@@ -63,7 +63,7 @@ We **do not sell or share** personal information, as those terms are defined in 
 - to Google (Firebase Crashlytics) as our service provider, only if you opt in to crash diagnostics.
 
 ## 5. Data Retention & Deletion
-- **Local data:** stays on your device until you delete it. You can delete individual records in the app, or delete all app data by clearing the app's storage in your device settings or uninstalling the app. On iOS, the Keychain can keep the CISA sync token after the app is uninstalled; the app deletes it the first time it is opened after being installed again. To remove it without reinstalling, clear the token in Settings before uninstalling.
+- **Local data:** stays on your device until you delete it. You can delete individual records in the app, or delete all app data by clearing the app's storage in your device settings or uninstalling the app. Records you delete in the app are kept locally as soft-delete tombstones for up to 90 days before automatic maintenance prunes them. On iOS, the Keychain can keep the CISA sync token after the app is uninstalled; the app deletes it the first time it is opened after being installed again. To remove it without reinstalling, clear the token in Settings before uninstalling.
 - **Drive data:** turn off Drive sync or sign out in Settings, then delete the **Attendance Tracker Data** folder from your Google Drive and empty the trash. You can also remove the app's access in your Google Account's security settings.
 - **Apps Script and CISA data:** stored in systems you control; delete it there.
 - **Crash diagnostics:** turn off **Crash Diagnostics** in Settings to stop sending reports. Firebase Crashlytics keeps crash reports for 90 days. To ask us to delete reports sooner, contact us below.
