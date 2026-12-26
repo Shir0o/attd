@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,6 +18,13 @@ import 'package:google_fonts/google_fonts.dart';
 /// load is in flight during a test.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // Platform secure storage has no plugin in widget tests; answer its channel
+  // so reads resolve immediately instead of waiting for the store timeout.
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+    const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+    (call) async => null,
+  );
   // The weights bundled under `flutter: fonts:` in pubspec.yaml.
   for (final weight in [
     FontWeight.w400,
