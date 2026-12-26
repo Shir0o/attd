@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.24.14](https://github.com/Shir0o/attd/compare/v1.24.13...v1.24.14) (2026-12-26)
+
+
+### Bug Fixes
+
+* **privacy:** disable redirects, guard debug logs, sync policy label ([#414](https://github.com/Shir0o/attd/issues/414)) ([f06f14f](https://github.com/Shir0o/attd/commit/f06f14f5f4782ba698bd1a4c5625674105b5ac65))
+* **privacy:** disclose 90-day soft-delete tombstone retention ([#411](https://github.com/Shir0o/attd/issues/411)) ([230ed3e](https://github.com/Shir0o/attd/commit/230ed3e481267eaa1293771db919a50ef60c5a35))
+* **ui:** stack time and frequency on compact viewports ([#415](https://github.com/Shir0o/attd/issues/415)) ([5f23e3c](https://github.com/Shir0o/attd/commit/5f23e3c2d5d15305c3baa2dc5ccf5d29c948de3d))
+
 ## [1.24.13](https://github.com/Shir0o/attd/compare/v1.24.12...v1.24.13) (2026-12-22)
 
 
