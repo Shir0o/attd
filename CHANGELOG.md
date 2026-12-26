@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.15](https://github.com/Shir0o/attd/compare/v1.24.14...v1.24.15) (2026-12-26)
+
+
+### Bug Fixes
+
+* **privacy:** authenticate Apps Script sync and prune tombstone backups ([#416](https://github.com/Shir0o/attd/issues/416)) ([2356368](https://github.com/Shir0o/attd/commit/23563687dcccbd14d3d35fa8bd92da7272069a7d))
+
 ## [1.24.14](https://github.com/Shir0o/attd/compare/v1.24.13...v1.24.14) (2026-12-26)
 
 
