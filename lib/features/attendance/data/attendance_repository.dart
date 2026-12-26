@@ -149,7 +149,26 @@ class LocalJsonAttendanceRepository extends AttendanceRepository {
     }
 
     if (changed) {
-      await saveFamilies(prunedFamilies);
+      final saved = await _persistFamilies(prunedFamilies);
+      if (saved) {
+        await _deleteBackupFile();
+      }
+    } else {
+      // The main file may already be clean while a rotated backup still holds
+      // expired tombstones from an earlier save.
+      await _deleteBackupFile();
+    }
+  }
+
+  /// Deletes the rotated backup so it cannot keep expired tombstones.
+  Future<void> _deleteBackupFile() async {
+    try {
+      final backupFile = File('${(await _file).path}.bak');
+      if (await backupFile.exists()) {
+        await backupFile.delete();
+      }
+    } catch (e, st) {
+      _log.warning('Could not remove families backup file', e, st);
     }
   }
 
@@ -173,11 +192,16 @@ class LocalJsonAttendanceRepository extends AttendanceRepository {
 
   @override
   Future<void> saveFamilies(List<Family> families) async {
+    await _persistFamilies(families);
+  }
+
+  Future<bool> _persistFamilies(List<Family> families) async {
     _allFamilies = families;
     final file = await _file;
     final tempFile = File('${file.path}.tmp');
     final backupFile = File('${file.path}.bak');
 
+    bool saved = false;
     try {
       final payload = families.map((family) => family.toJson()).toList();
       final content = jsonEncode(payload);
@@ -192,6 +216,7 @@ class LocalJsonAttendanceRepository extends AttendanceRepository {
 
       // 3. Move temp to current (Atomic rename)
       await tempFile.rename(file.path);
+      saved = true;
     } catch (e, st) {
       _log.error('Error during attendance save', e, st);
       // Restore from backup if possible
@@ -201,6 +226,7 @@ class LocalJsonAttendanceRepository extends AttendanceRepository {
     }
     
     _controller.add(await fetchFamilies());
+    return saved;
   }
 
   @override

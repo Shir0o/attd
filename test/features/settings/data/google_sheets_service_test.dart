@@ -429,5 +429,99 @@ void main() {
       // YA Meeting records must NOT be present
       expect(records.any((r) => r['event'] == 'YA Meeting'), isFalse);
     });
+
+    test('sends syncToken when a secret is configured', () async {
+      await File(p.join(tempDir.path, 'sessions.json')).writeAsString(
+        jsonEncode([
+          {
+            'title': 'Sunday Service',
+            'sessionDate': '2026-05-17T09:00:00.000',
+            'updatedAt': '2026-05-17T10:00:00.000',
+            'records': [
+              {'attendee': 'Alex', 'status': 'present'},
+            ],
+          },
+        ]),
+      );
+      final receivedBodies = <String>[];
+      final client = MockClient((request) async {
+        receivedBodies.add(request.body);
+        return http.Response('', HttpStatus.ok);
+      });
+
+      await GoogleSheetsService(client: client).syncAttendance(
+        'https://script.google.test/sync',
+        secret: '  shared-secret  ',
+      );
+
+      final payload = jsonDecode(receivedBodies.single) as Map<String, dynamic>;
+      expect(payload['syncToken'], 'shared-secret');
+    });
+
+    test('omits syncToken when no secret is configured', () async {
+      await File(p.join(tempDir.path, 'sessions.json')).writeAsString(
+        jsonEncode([
+          {
+            'title': 'Sunday Service',
+            'sessionDate': '2026-05-17T09:00:00.000',
+            'updatedAt': '2026-05-17T10:00:00.000',
+            'records': [
+              {'attendee': 'Alex', 'status': 'present'},
+            ],
+          },
+        ]),
+      );
+      final receivedBodies = <String>[];
+      final client = MockClient((request) async {
+        receivedBodies.add(request.body);
+        return http.Response('', HttpStatus.ok);
+      });
+
+      await GoogleSheetsService(client: client).syncAttendance(
+        'https://script.google.test/sync',
+      );
+
+      final payload = jsonDecode(receivedBodies.single) as Map<String, dynamic>;
+      expect(payload.containsKey('syncToken'), isFalse);
+    });
+
+    test('throws and does not store sync time when script rejects the request',
+        () async {
+      await File(p.join(tempDir.path, 'sessions.json')).writeAsString(
+        jsonEncode([
+          {
+            'title': 'Sunday Service',
+            'sessionDate': '2026-05-17T09:00:00.000',
+            'updatedAt': '2026-05-17T10:00:00.000',
+            'records': [
+              {'attendee': 'Alex', 'status': 'present'},
+            ],
+          },
+        ]),
+      );
+      final client = MockClient((request) async {
+        return http.Response(
+          jsonEncode({'status': 'error', 'message': 'Unauthorized'}),
+          HttpStatus.ok,
+        );
+      });
+
+      await expectLater(
+        GoogleSheetsService(client: client).syncAttendance(
+          'https://script.google.test/sync',
+          secret: 'wrong',
+        ),
+        throwsA(
+          isA<GoogleSheetsSyncException>().having(
+            (e) => e.message,
+            'message',
+            'Unauthorized',
+          ),
+        ),
+      );
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('last_sheets_sync_time'), isNull);
+    });
   });
 }

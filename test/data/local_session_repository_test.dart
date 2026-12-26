@@ -173,6 +173,57 @@ void main() {
       expect(history, isEmpty);
     });
 
+    test('pruneSoftDeleted deletes .bak snapshots that retain tombstones',
+        () async {
+      final now = DateTime(2026, 5, 17);
+      final stale = Session(
+        id: 'old',
+        title: 'Old',
+        sessionDate: now.subtract(const Duration(days: 40)),
+        records: const [],
+        createdAt: now.subtract(const Duration(days: 40)),
+        updatedAt: now.subtract(const Duration(days: 30)),
+        createdBy: 'Admin',
+        deletedAt: now.subtract(const Duration(days: 30)),
+      );
+      final main = File('${tempDir.path}/sessions.json');
+      final backup = File('${tempDir.path}/sessions.json.bak');
+      await main.writeAsString(jsonEncode([stale.toJson()]));
+      await backup.writeAsString(jsonEncode([stale.toJson()]));
+
+      await repository.pruneSoftDeleted(now.subtract(const Duration(days: 7)));
+
+      expect(backup.existsSync(), isFalse);
+      final raw = jsonDecode(await main.readAsString()) as List;
+      expect(raw, isEmpty);
+    });
+
+    test('pruneSoftDeleted removes stale .bak even when main is already clean',
+        () async {
+      final now = DateTime(2026, 5, 17);
+      final main = File('${tempDir.path}/sessions.json');
+      final backup = File('${tempDir.path}/sessions.json.bak');
+      await main.writeAsString('[]');
+      await backup.writeAsString(jsonEncode([
+        {
+          'id': 'old',
+          'title': 'Old',
+          'sessionDate':
+              now.subtract(const Duration(days: 40)).toIso8601String(),
+          'records': const [],
+          'createdAt': now.subtract(const Duration(days: 40)).toIso8601String(),
+          'updatedAt': now.subtract(const Duration(days: 30)).toIso8601String(),
+          'createdBy': 'Admin',
+          'deletedAt': now.subtract(const Duration(days: 30)).toIso8601String(),
+        }
+      ]));
+
+      await repository.pruneSoftDeleted(now.subtract(const Duration(days: 7)));
+
+      expect(backup.existsSync(), isFalse);
+      expect(await main.readAsString(), '[]');
+    });
+
     test('duplicate creates a copy with new ID', () async {
       final now = DateTime.now();
       final original = await repository.createSession(

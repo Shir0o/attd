@@ -170,6 +170,51 @@ void main() {
       expect(members.map((entry) => entry['id']), ['recent-member']);
     });
 
+    test('pruneSoftDeleted deletes .bak snapshots that retain tombstones',
+        () async {
+      final now = DateTime(2026, 5, 17);
+      final repo = LocalJsonAttendanceRepository(storagePath: dbPath);
+      final staleFamily = Family(
+        id: 'old-family',
+        displayName: 'Old Family',
+        members: const [],
+        updatedAt: now.subtract(const Duration(days: 30)),
+        deletedAt: now.subtract(const Duration(days: 30)),
+      );
+      final backup = File('$dbPath.bak');
+      await File(dbPath).writeAsString(
+        jsonEncode([staleFamily.toJson()]),
+      );
+      await backup.writeAsString(jsonEncode([staleFamily.toJson()]));
+
+      await repo.pruneSoftDeleted(now.subtract(const Duration(days: 7)));
+
+      expect(backup.existsSync(), isFalse);
+      final raw = jsonDecode(await File(dbPath).readAsString()) as List;
+      expect(raw, isEmpty);
+    });
+
+    test('pruneSoftDeleted removes stale .bak even when main is already clean',
+        () async {
+      final now = DateTime(2026, 5, 17);
+      final repo = LocalJsonAttendanceRepository(storagePath: dbPath);
+      final staleFamily = Family(
+        id: 'old-family',
+        displayName: 'Old Family',
+        members: const [],
+        updatedAt: now.subtract(const Duration(days: 30)),
+        deletedAt: now.subtract(const Duration(days: 30)),
+      );
+      final backup = File('$dbPath.bak');
+      await File(dbPath).writeAsString('[]');
+      await backup.writeAsString(jsonEncode([staleFamily.toJson()]));
+
+      await repo.pruneSoftDeleted(now.subtract(const Duration(days: 7)));
+
+      expect(backup.existsSync(), isFalse);
+      expect(await File(dbPath).readAsString(), '[]');
+    });
+
     test('pruneSoftDeleted is a no-op when nothing is stale', () async {
       final repo = LocalJsonAttendanceRepository(storagePath: dbPath);
       final now = DateTime.now();

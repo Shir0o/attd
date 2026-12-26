@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/logging/app_logger.dart';
+import '../../../core/storage/secure_storage.dart';
 
 final _log = AppLogger('CisaTokenStore');
 
@@ -71,19 +72,6 @@ class CisaTokenStore {
     this.timeout = const Duration(seconds: 10),
   })  : _secure = secureStorage ?? defaultSecureStorage,
         _sharedPreferences = sharedPreferences ?? SharedPreferences.getInstance;
-
-  static const FlutterSecureStorage defaultSecureStorage = FlutterSecureStorage(
-    // `*_this_device` keeps the Keychain item out of iCloud Keychain and
-    // device backups, in line with `android:allowBackup="false"`.
-    iOptions:
-        IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
-    // The plugin's default, stated on purpose: if the Keystore key breaks,
-    // reset the storage so later writes succeed again. With `false`, every
-    // write would fail and the token would stay in the plaintext fallback
-    // for good. The cost is that the token must be re-entered
-    // ([CisaTokenStatus.lost]).
-    aOptions: AndroidOptions(resetOnError: true),
-  );
 
   /// The `SharedPreferences` key older versions stored the token under.
   static const String legacyPrefsKey = 'cisa_sync_token';
