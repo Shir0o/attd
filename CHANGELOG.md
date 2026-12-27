@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.17](https://github.com/Shir0o/attd/compare/v1.24.16...v1.24.17) (2026-12-27)
+
+
+### Bug Fixes
+
+* stop the main screen from reloading until the app runs out of memory ([#420](https://github.com/Shir0o/attd/issues/420)) ([a7be8d5](https://github.com/Shir0o/attd/commit/a7be8d5f80f80e38ede7c85361f94b398a40bf31))
+
 ## [1.24.16](https://github.com/Shir0o/attd/compare/v1.24.15...v1.24.16) (2026-12-27)
 
 
