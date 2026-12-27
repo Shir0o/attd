@@ -1,0 +1,38 @@
+# Core features on the release build: open the app, make an event, add people,
+# mark attendance, and still have it after the app is closed and reopened.
+appId: com.attd.tracker
+---
+- launchApp:
+    clearState: true
+- tapOn: "No thanks"
+- tapOn: "Skip"
+- tapOn: "I confirm that I am at least 13.*"
+- tapOn: "Get Started"
+- tapOn: "New event"
+- tapOn:
+    below: "NAME"
+- inputText: "Release Check"
+- hideKeyboard
+- tapOn: "Create event"
+- extendedWaitUntil:
+    visible: ".*Release Check.*"
+    timeout: 15000
+- tapOn: "Event options"
+- tapOn: "Manage Members"
+- tapOn: "Find or add to event"
+- inputText: "Alex Sample"
+- pressKey: Enter
+- assertVisible: ".*Alex Sample.*"
+- tapOn: "Find or add to event"
+- inputText: "Blair Sample"
+- pressKey: Enter
+- assertVisible: ".*Blair Sample.*"
+- hideKeyboard
+- back
+- tapOn: "Start"
+- tapOn: "Alex Sample"
+- tapOn: "Done.*"
+- assertVisible: "PRESENT"
+- stopApp
+- launchApp
+- assertVisible: ".*Release Check.*"
