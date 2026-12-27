@@ -16,7 +16,7 @@ on:
       - '.github/workflows/core-check.yml'
   workflow_call:
   push: # PROBE
-    branches: ['ci/core-check'] # PROBE
+    branches: ['ci/core-check-without-fix'] # PROBE
   workflow_dispatch:
 
 permissions:
