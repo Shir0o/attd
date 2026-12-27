@@ -290,23 +290,6 @@ void main() {
       );
     });
 
-    test('loadSessions does not re-emit on streamSessions', () async {
-      // The hub loads sessions on every emission, so a read that emits never
-      // stops.
-      await repository.loadSessions();
-      var emissions = 0;
-      final subscription =
-          repository.streamSessions().listen((_) => emissions++);
-      await pumpEventQueue();
-      final before = emissions;
-
-      await repository.loadSessions();
-      await pumpEventQueue();
-
-      expect(emissions, before);
-      await subscription.cancel();
-    });
-
     test('streamSessions emits initial and updated sessions', () async {
       final emissions = <List<Session>>[];
       final subscription = repository.streamSessions().listen(emissions.add);

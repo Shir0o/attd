@@ -375,9 +375,10 @@ class LocalJsonSessionRepository implements SessionRepository {
 
   @override
   Future<List<Session>> loadSessions() async {
-    // Already loaded: a plain read must not emit, or listeners that read in
-    // response (hub, reminder sync) loop until the app runs out of memory.
-    if (_activeSessionsCache != null) return _activeSessionsCache!;
+    if (_activeSessionsCache != null) {
+      _controller.add(_activeSessionsCache!);
+      return _activeSessionsCache!;
+    }
 
     final sessions = await _loadFromFile();
     _controller.add(sessions);
