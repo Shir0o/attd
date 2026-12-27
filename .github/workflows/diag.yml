@@ -1,64 +1,30 @@
-name: Diagnose nightly crash
+# Temporary: reads why the nightly robo test stopped. Not for merging.
+name: Diag
 on:
   push:
-    branches: ['diag/**']
+    branches: [diag/nightly-crash]
 permissions:
   contents: read
+  id-token: write
 jobs:
-  build:
+  read:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: {distribution: temurin, java-version: '17'}
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with: {flutter-version: '3.50.3', channel: stable, cache: true}
-      - run: flutter pub get
-      - env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          cp .env.example .env
-          cat > lib/firebase_options.dart <<'DART'
-          import 'package:firebase_core/firebase_core.dart';
-          class DefaultFirebaseOptions {
-            static FirebaseOptions get currentPlatform => const FirebaseOptions(
-                  apiKey: 'stub', appId: 'stub', messagingSenderId: 'stub', projectId: 'stub');
-          }
-          DART
-      - run: flutter build apk --release --no-tree-shake-icons --target-platform android-x64
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: {name: apk, path: build/app/outputs/flutter-apk/app-release.apk, retention-days: 1}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: {name: mapping, path: build/app/outputs/mapping/release/mapping.txt, retention-days: 1}
-  probe:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [core, diag-agree]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@v7
-        with: {name: apk, path: apk}
-      - uses: actions/download-artifact@v7
-        with: {name: mapping, path: apk}
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Install Maestro
-        run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tool/ci/diag.sh ${{ matrix.mode }}
+          workload_identity_provider: 'projects/995280441940/locations/global/workloadIdentityPools/github-actions-pool/providers/github-provider'
+          service_account: 'github-actions-firebase-test@attd-ef18a.iam.gserviceaccount.com'
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - run: |
+          dir='gs://test-lab-wrr9vikd69050-kts9fscr3ntaz/2026-12-27_08:13:45.976009_zYxG'
+          gcloud storage ls -r "$dir/**" | grep -v "\.png\|\.mp4" | head -40
+          mkdir out
+          gcloud storage cp "$dir/**/logcat" "$dir/**/*crash*" out/ || true
+          ls -la out
+          for f in out/*crash*; do echo "== $f"; head -c 6000 "$f"; done
+          echo "== fatal"
+          grep -nE "FATAL|AndroidRuntime|beginning of crash|Fatal signal|ANR in|has died|Force finishing|am_crash|lowmemorykiller.*attd|Process: " out/logcat | grep -v "GraphResponse" | head -80
+          echo "== before first fatal"
+          n=$(grep -nE "FATAL EXCEPTION|Fatal signal|ANR in com.attd|Process com.attd.tracker.*(has died|crashed)" out/logcat | head -1 | cut -d: -f1)
+          [ -n "$n" ] && sed -n "$((n>60?n-60:1)),$((n+60))p" out/logcat | cut -c1-260
