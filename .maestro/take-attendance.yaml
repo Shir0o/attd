@@ -13,12 +13,13 @@ appId: com.attd.tracker
 - tapOn:
     childOf:
       text: "04 .*"
+    below: "Last synced.*"
 - tapOn: "Get Started"
 
 - tapOn: "New event.*"
 - tapOn: "Lord's Table"
 - inputText: "Sample meeting"
-- hideKeyboard
+- pressKey: Enter
 - scrollUntilVisible:
     element: "Create event"
     direction: DOWN
@@ -44,8 +45,7 @@ appId: com.attd.tracker
 - extendedWaitUntil:
     visible: ".*Blair Sample.*"
     timeout: 20000
-- hideKeyboard
-- back
+- tapOn: "Back"
 
 - tapOn: "Start"
 - tapOn: ".*Alex Sample.*"
