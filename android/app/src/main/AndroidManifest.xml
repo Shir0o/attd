@@ -8,7 +8,9 @@
         android:label="Attendance Tracker"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
-        android:allowBackup="false">
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
