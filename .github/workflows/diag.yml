@@ -22,9 +22,12 @@ jobs:
           mkdir out
           gcloud storage cp "$dir/**/logcat" "$dir/**/*crash*" out/ || true
           ls -la out
-          for f in out/*crash*; do echo "== $f"; head -c 6000 "$f"; done
-          echo "== fatal"
-          grep -nE "FATAL|AndroidRuntime|beginning of crash|Fatal signal|ANR in|has died|Force finishing|am_crash|lowmemorykiller.*attd|Process: " out/logcat | grep -v "GraphResponse" | head -80
-          echo "== before first fatal"
-          n=$(grep -nE "FATAL EXCEPTION|Fatal signal|ANR in com.attd|Process com.attd.tracker.*(has died|crashed)" out/logcat | head -1 | cut -d: -f1)
-          [ -n "$n" ] && sed -n "$((n>60?n-60:1)),$((n+60))p" out/logcat | cut -c1-260
+          gcloud storage cp "$dir/**/actions.json" out/ || true
+          for f in out/*crash*; do echo "== $f"; grep -E "^ +#(2[0-9]|[345][0-9]) |Abort" "$f" | sed -E 's#/data/app/[^!]*base.apk#base.apk#' | cut -c1-170; done
+          for pid in 7390 7695; do
+            echo "== pid $pid memory"
+            grep -E "^[0-9-]+ [0-9:.]+ +$pid " out/logcat | grep -E "OutOfMemory|Failed to allocate|GC freed|Clamp|heap|FATAL|Fatal|flutter|Flutter" | cut -c1-300 | head -60
+            echo "== pid $pid last lines"
+            grep -E "^[0-9-]+ [0-9:.]+ +$pid " out/logcat | tail -60 | cut -c1-300
+          done
+          echo "== actions"; head -c 5000 out/actions.json
