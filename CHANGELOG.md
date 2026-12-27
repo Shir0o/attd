@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.16](https://github.com/Shir0o/attd/compare/v1.24.15...v1.24.16) (2026-12-27)
+
+
+### Bug Fixes
+
+* **privacy:** exclude Android 12+ device transfer and cloud backups ([#418](https://github.com/Shir0o/attd/issues/418)) ([c43abec](https://github.com/Shir0o/attd/commit/c43abec547f14e25ca578ecaf51ebc0f03f9a96d))
+
 ## [1.24.15](https://github.com/Shir0o/attd/compare/v1.24.14...v1.24.15) (2026-12-26)
 
 
