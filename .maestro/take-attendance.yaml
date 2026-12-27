@@ -1,0 +1,71 @@
+# Make an event, add people, mark one present, and still have it after the app
+# is closed and opened again.
+appId: com.attd.tracker
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "No thanks"
+    timeout: 60000
+- tapOn: "No thanks"
+- tapOn: "Skip"
+# The box to confirm being 13 or older has no label of its own.
+- tapOn:
+    childOf:
+      text: "04 .*"
+    below: "Last synced.*"
+- tapOn: "Get Started"
+
+- tapOn: "New event.*"
+- tapOn: "Lord's Table"
+- inputText: "Sample meeting"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Create event"
+    direction: DOWN
+- tapOn: "Create event"
+- extendedWaitUntil:
+    visible: ".*Sample meeting.*"
+    timeout: 20000
+
+# With nobody on the event yet, Start opens its member list.
+- tapOn: "Start"
+- extendedWaitUntil:
+    visible: "Manage Event Members"
+    timeout: 20000
+- tapOn: "Find or add to event"
+- inputText: "Alex Sample"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: ".*Alex Sample.*"
+    timeout: 20000
+- tapOn: "Find or add to event"
+- inputText: "Blair Sample"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: ".*Blair Sample.*"
+    timeout: 20000
+- tapOn: "Back"
+
+- tapOn: "Start"
+- tapOn: ".*Alex Sample.*"
+- tapOn: "Done.*"
+- extendedWaitUntil:
+    visible: ".*Alex Sample.*"
+    timeout: 20000
+
+# The screen that lists events keeps running, and the attendance is kept.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: ".*Sample meeting.*"
+    timeout: 60000
+- assertVisible: ".*Sample meeting.*Taken.*"
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: UP
+      - swipe:
+          direction: DOWN
+      - assertVisible: ".*Sample meeting.*"
