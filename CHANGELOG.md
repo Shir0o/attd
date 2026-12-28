@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.18](https://github.com/Shir0o/attd/compare/v1.24.17...v1.24.18) (2026-12-28)
+
+
+### Bug Fixes
+
+* **privacy:** sync policy disclosures, harden OAuth worker, pin Maestro ([#422](https://github.com/Shir0o/attd/issues/422)) ([0552d73](https://github.com/Shir0o/attd/commit/0552d7398ebcb7a3306576dd6528e71d6b362bd9))
+
 ## [1.24.17](https://github.com/Shir0o/attd/compare/v1.24.16...v1.24.17) (2026-12-27)
 
 
