@@ -106,9 +106,11 @@ async function tokenRequest(env: Env, body: Record<string, string>): Promise<Tok
 }
 
 async function revoke(token: string): Promise<void> {
-  await fetch(`https://oauth2.googleapis.com/revoke?${new URLSearchParams({ token })}`, { method: 'POST' }).catch(
-    () => undefined
-  );
+  await fetch('https://oauth2.googleapis.com/revoke', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ token }),
+  }).catch(() => undefined);
 }
 
 export class SignInError extends Error {}

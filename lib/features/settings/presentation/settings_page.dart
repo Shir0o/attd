@@ -974,7 +974,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                               context,
                                               Icons.key_outlined,
                                               'Stored Credentials',
-                                              'The CISA sync token is kept in your device\'s secure storage (Keychain or Keystore) when it is available, and Google sign-in is handled by Google. App exports and backups do not include them.',
+                                              'The CISA sync token and Apps Script Sync Secret are kept in your device\'s secure storage (Keychain or Keystore) with no plaintext fallback, and Google sign-in is handled by Google. App exports and backups do not include them.',
                                             ),
                                             _buildPolicyPoint(
                                               context,
@@ -1022,7 +1022,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                             const SizedBox(height: 48),
                                             Center(
                                               child: Text(
-                                                'Effective Date: December 22, 2026',
+                                                'Effective Date: December 26, 2026',
                                                 style: Theme.of(context)
                                                     .textTheme
                                                     .bodySmall

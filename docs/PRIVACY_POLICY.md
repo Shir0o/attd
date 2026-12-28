@@ -5,7 +5,7 @@ title: Privacy Policy
 
 # 🛡 Privacy Policy
 
-**Effective Date:** December 22, 2026
+**Effective Date:** December 26, 2026
 
 Thank you for choosing **Attendance Tracker**. This Privacy Policy explains what information the app handles, where it goes, and the choices you have. It covers the Android and iOS app and the optional Claude connector in this repository.
 
@@ -69,14 +69,14 @@ We **do not sell or share** personal information, as those terms are defined in 
 - to Google (Firebase Crashlytics) as our service provider, only if you opt in to crash diagnostics.
 
 ## 5. Data Retention & Deletion
-- **Local data:** stays on your device until you delete it. You can delete individual records in the app, or delete all app data by clearing the app's storage in your device settings or uninstalling the app. Records you delete in the app are kept locally as soft-delete tombstones for up to 90 days before automatic maintenance prunes them. On iOS, the Keychain can keep the CISA sync token after the app is uninstalled; the app deletes it the first time it is opened after being installed again. To remove it without reinstalling, clear the token in Settings before uninstalling.
+- **Local data:** stays on your device until you delete it. You can delete individual records in the app, or delete all app data by clearing the app's storage in your device settings or uninstalling the app. Records you delete in the app are kept locally as soft-delete tombstones for up to 90 days before automatic maintenance prunes them. On iOS, the Keychain can keep the CISA sync token and Apps Script Sync Secret after the app is uninstalled; the app deletes them the first time it is opened after being installed again. To remove them without reinstalling, clear the CISA token and Sync Secret in Settings before uninstalling.
 - **Drive data:** turn off Drive sync or sign out in Settings, then delete the **Attendance Tracker Data** folder from your Google Drive and empty the trash. You can also remove the app's access in your Google Account's security settings.
 - **Apps Script and CISA data:** stored in systems you control; delete it there.
 - **Crash diagnostics:** turn off **Crash Diagnostics** in Settings to stop sending reports. Firebase Crashlytics keeps crash reports for 90 days. To ask us to delete reports sooner, contact us below.
-- **Credentials:** clearing the CISA token in Settings deletes it from the device.
+- **Credentials:** clearing the CISA token or Apps Script Sync Secret in Settings deletes it from the device.
 
 ## 6. Security
-Integrations send data over HTTPS only, and the app refuses non-HTTPS sync URLs. The app's own logs leave out names, email addresses and tokens. The CISA token is kept in the device's secure storage. Exports, backups and handoff files are not encrypted, so keep them somewhere safe.
+Integrations send data over HTTPS only, and the app refuses non-HTTPS sync URLs. The app's own logs leave out names, email addresses and tokens. The CISA token and Apps Script Sync Secret are kept in the device's secure storage. Exports, backups and handoff files are not encrypted, so keep them somewhere safe.
 
 ## 7. Your Privacy Rights (including California)
 Because your attendance data stays on your device and in accounts you control, you can access, correct, export and delete it yourself at any time using the app and your Google Drive. If you are a California resident, the CCPA gives you the right to:

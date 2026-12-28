@@ -18,6 +18,7 @@ export async function handleAuthorize(request: Request, env: Env): Promise<Respo
       const consent = await helpers.beginConsent(authRequest);
       const headers = new Headers(consent.headers);
       headers.set('content-type', 'text/html; charset=utf-8');
+      secureHtmlHeaders(headers);
       return new Response(page(clientName(authRequest), consent.handle), { headers });
     }
     if (request.method !== 'POST') {
@@ -32,6 +33,7 @@ export async function handleAuthorize(request: Request, env: Env): Promise<Respo
       headers: approved.headers,
     });
     upstream.headers.set('location', googleAuthorizeUrl(env, upstream.state, challenge));
+    secureRedirectHeaders(upstream.headers);
     return new Response(null, { status: 302, headers: upstream.headers });
   } catch (error) {
     return failure(error);
@@ -54,6 +56,7 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
     });
     const headers = new Headers(resumed.headers);
     headers.set('location', redirectTo);
+    secureRedirectHeaders(headers);
     return new Response(null, { status: 302, headers });
   } catch (error) {
     return failure(error);
@@ -62,16 +65,36 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
 
 function failure(error: unknown): Response {
   if (error instanceof AuthorizationError && error.redirectTo) {
-    return Response.redirect(error.redirectTo, 302);
+    const headers = secureRedirectHeaders(new Headers({ location: error.redirectTo }));
+    return new Response(null, { status: 302, headers });
   }
   const message =
     error instanceof SignInError || error instanceof AuthorizationError
       ? error.message
       : 'Something went wrong while connecting. Try again.';
+  const headers = secureHtmlHeaders(new Headers({ 'content-type': 'text/html; charset=utf-8' }));
   return new Response(shell('Could not connect', `<p>${esc(message)}</p>`), {
     status: 400,
-    headers: { 'content-type': 'text/html; charset=utf-8' },
+    headers,
   });
+}
+
+function secureHtmlHeaders(headers: Headers): Headers {
+  headers.set(
+    'content-security-policy',
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+  );
+  headers.set('x-frame-options', 'DENY');
+  headers.set('x-content-type-options', 'nosniff');
+  headers.set('referrer-policy', 'no-referrer');
+  headers.set('cache-control', 'no-store');
+  return headers;
+}
+
+function secureRedirectHeaders(headers: Headers): Headers {
+  headers.set('cache-control', 'no-store');
+  headers.set('referrer-policy', 'no-referrer');
+  return headers;
 }
 
 function clientName(authRequest: AuthRequest): string {
