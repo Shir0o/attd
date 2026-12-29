@@ -235,26 +235,43 @@ class _MembersPageState extends State<MembersPage> {
   void _showRenameInfo() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        title: Row(
-          children: [
-            Icon(Icons.history, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 12),
-            const Expanded(child: Text('Historical Accuracy')),
-          ],
-        ),
-        content: const Text(
-          'Renaming a member here will update their name for all FUTURE sessions.\n\nTo preserve data integrity, names in past session reports remain unchanged. This ensures your history shows exactly what was recorded at that time.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Got it'),
+      builder: (context) {
+        final mediaQuery = MediaQuery.of(context);
+        final compact = mediaQuery.size.width < 360 ||
+            mediaQuery.size.height < 600 ||
+            mediaQuery.textScaler.scale(14) > 18;
+        return AlertDialog(
+          scrollable: true,
+          insetPadding: compact
+              ? const EdgeInsets.all(8)
+              : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          titlePadding:
+              compact ? const EdgeInsets.fromLTRB(12, 12, 12, 0) : null,
+          contentPadding:
+              compact ? const EdgeInsets.fromLTRB(12, 8, 12, 8) : null,
+          actionsPadding:
+              compact ? const EdgeInsets.only(right: 12, bottom: 8) : null,
+          title: Row(
+            children: [
+              Icon(
+                Icons.history,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              const Expanded(child: Text('Historical Accuracy')),
+            ],
           ),
-        ],
-      ),
+          content: const Text(
+            'Renaming a member here will update their name for all FUTURE sessions.\n\nTo preserve data integrity, names in past session reports remain unchanged. This ensures your history shows exactly what was recorded at that time.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Got it'),
+            ),
+          ],
+        );
+      },
     );
   }
 
