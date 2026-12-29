@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.21](https://github.com/Shir0o/attd/compare/v1.24.20...v1.24.21) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ui:** compact historical accuracy dialog on small screens ([#430](https://github.com/Shir0o/attd/issues/430)) ([afe7814](https://github.com/Shir0o/attd/commit/afe7814decae4e6c1d34259960411fb1feee04a1))
+
 ## [1.24.20](https://github.com/Shir0o/attd/compare/v1.24.19...v1.24.20) (2026-12-29)
 
 
