@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.19](https://github.com/Shir0o/attd/compare/v1.24.18...v1.24.19) (2026-12-29)
+
+
+### Bug Fixes
+
+* **privacy:** exclude iOS local data and settings from backups (closes [#423](https://github.com/Shir0o/attd/issues/423)) ([#425](https://github.com/Shir0o/attd/issues/425)) ([8e350b3](https://github.com/Shir0o/attd/commit/8e350b3cd9f54fc018bbeb8934bdf9f237f0d408))
+
 ## [1.24.18](https://github.com/Shir0o/attd/compare/v1.24.17...v1.24.18) (2026-12-28)
 
 
