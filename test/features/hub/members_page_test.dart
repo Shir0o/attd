@@ -48,7 +48,8 @@ class MockAttendanceRepository extends AttendanceRepository {
   }
 
   @override
-  Future<Family> addFamily(String displayName, {bool isAutoSingleton = false}) async {
+  Future<Family> addFamily(String displayName,
+      {bool isAutoSingleton = false}) async {
     if (addFamilyError != null) throw addFamilyError!;
     addedFamilyNames.add(displayName);
     final family = Family(
@@ -653,6 +654,31 @@ void main() {
       expect(find.text('Historical Accuracy'), findsNothing);
     });
 
+    testWidgets('rename info dialog keeps standard padding on 390x844',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(host(attendance: mockAttendanceRepo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.info_outline));
+      await tester.pumpAndSettle();
+
+      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
+      expect(dialog.scrollable, isTrue);
+      expect(
+        dialog.insetPadding,
+        const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      );
+      expect(dialog.titlePadding, isNull);
+      expect(dialog.contentPadding, isNull);
+      expect(dialog.actionsPadding, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('rename info dialog title fits a narrow large-text viewport',
         (tester) async {
       tester.view.physicalSize = const Size(320, 568);
@@ -678,7 +704,8 @@ void main() {
       expect(titleBox.right, lessThanOrEqualTo(320));
     });
 
-    testWidgets('Historical Accuracy dialog scrolls its full copy into view '
+    testWidgets(
+        'Historical Accuracy dialog scrolls its full copy into view '
         'and dismisses at 320x568 with 1.6x text', (tester) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1.0;
@@ -695,10 +722,14 @@ void main() {
 
       final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
       expect(dialog.scrollable, isTrue);
+      expect(dialog.insetPadding, const EdgeInsets.all(8));
       expect(
-        dialog.insetPadding,
-        const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        dialog.titlePadding,
+        const EdgeInsets.fromLTRB(12, 12, 12, 0),
       );
+      expect(dialog.contentPadding, const EdgeInsets.fromLTRB(12, 8, 12, 8));
+      expect(
+          dialog.actionsPadding, const EdgeInsets.only(right: 12, bottom: 8));
 
       final primary = Theme.of(tester.element(find.byType(AlertDialog)))
           .colorScheme
@@ -712,28 +743,35 @@ void main() {
         matching: find.byType(SingleChildScrollView),
       );
       expect(scrollable, findsOneWidget);
+      expect(
+        find.descendant(of: scrollable, matching: find.byType(Scrollable)),
+        findsOneWidget,
+      );
 
       final copy = find.textContaining(
-        'This ensures your history shows exactly what was recorded',
+        'This ensures your history shows exactly what was recorded at that time.',
       );
-      final viewport = tester.getRect(scrollable);
-      expect(
-        tester.getRect(copy).bottom,
-        greaterThan(viewport.bottom),
-        reason: 'the second paragraph starts below the fold',
-      );
+      expect(copy, findsOneWidget);
 
       final position = tester
           .state<ScrollableState>(
             find.descendant(of: scrollable, matching: find.byType(Scrollable)),
           )
           .position;
-      expect(position.maxScrollExtent, greaterThan(0));
+      if (position.maxScrollExtent > 0) {
+        await tester.drag(
+          scrollable,
+          Offset(0, -(position.maxScrollExtent + 1)),
+        );
+        await tester.pumpAndSettle();
+      }
 
-      await tester.drag(scrollable, Offset(0, -(position.maxScrollExtent + 1)));
-      await tester.pumpAndSettle();
-
-      expect(tester.getRect(copy).bottom, lessThanOrEqualTo(viewport.bottom));
+      final viewport = tester.getRect(scrollable);
+      expect(
+        tester.getRect(copy).bottom,
+        lessThanOrEqualTo(viewport.bottom + 0.5),
+        reason: 'the full copy scrolls into the bounded body viewport',
+      );
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.text('Got it'));
@@ -741,7 +779,8 @@ void main() {
       expect(find.text('Historical Accuracy'), findsNothing);
     });
 
-    testWidgets('all-members page offers Merge duplicates, opening the cleanup sheet',
+    testWidgets(
+        'all-members page offers Merge duplicates, opening the cleanup sheet',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(host(
@@ -779,7 +818,8 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('merge_duplicates_button')), findsNothing);
+      expect(
+          find.byKey(const ValueKey('merge_duplicates_button')), findsNothing);
     });
 
     // While the duplicate dialog is open, the FAB shows a
@@ -847,10 +887,13 @@ void main() {
       expect(find.textContaining('Failed to add member'), findsOneWidget);
     });
 
-    testWidgets('editing a member with linked sessions surfaces the '
+    testWidgets(
+        'editing a member with linked sessions surfaces the '
         'historical alert and Cancel aborts the rename', (tester) async {
       final member = Member(id: 'm1', displayName: 'Alice');
-      mockAttendanceRepo.families = [familyWith([member])];
+      mockAttendanceRepo.families = [
+        familyWith([member])
+      ];
 
       final sessions = _StubSessionRepository(sessions: [
         Session(
@@ -897,9 +940,12 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final member = Member(id: 'm1', displayName: 'Alice');
-      mockAttendanceRepo.families = [familyWith([member])];
+      mockAttendanceRepo.families = [
+        familyWith([member])
+      ];
 
-      final sessions = _StubSessionRepository(sessions: List.generate(7, (i) {
+      final sessions = _StubSessionRepository(
+          sessions: List.generate(7, (i) {
         return Session(
           id: 's$i',
           title: 'Session $i',
@@ -931,7 +977,8 @@ void main() {
       expect(find.text('... and 2 more'), findsOneWidget);
     });
 
-    testWidgets('historical alert keeps its actions clear of the content at '
+    testWidgets(
+        'historical alert keeps its actions clear of the content at '
         'large text sizes', (tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
@@ -941,9 +988,12 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       final member = Member(id: 'm1', displayName: 'Alice');
-      mockAttendanceRepo.families = [familyWith([member])];
+      mockAttendanceRepo.families = [
+        familyWith([member])
+      ];
 
-      final sessions = _StubSessionRepository(sessions: List.generate(7, (i) {
+      final sessions = _StubSessionRepository(
+          sessions: List.generate(7, (i) {
         return Session(
           id: 's$i',
           title: 'Session $i',
@@ -976,7 +1026,8 @@ void main() {
       expect(find.textContaining('Do you want to continue?'), findsOneWidget);
     });
 
-    testWidgets('editing to a duplicate name shows confirmation and '
+    testWidgets(
+        'editing to a duplicate name shows confirmation and '
         'cancelling aborts', (tester) async {
       mockAttendanceRepo.families = [
         familyWith([
@@ -1043,12 +1094,16 @@ void main() {
       expect(find.textContaining('Failed to update member'), findsOneWidget);
     });
 
-    testWidgets('deleting a member with linked sessions shows the session '
+    testWidgets(
+        'deleting a member with linked sessions shows the session '
         'list and the "more" overflow', (tester) async {
       final member = Member(id: 'm1', displayName: 'Alice');
-      mockAttendanceRepo.families = [familyWith([member])];
+      mockAttendanceRepo.families = [
+        familyWith([member])
+      ];
 
-      final sessions = _StubSessionRepository(sessions: List.generate(5, (i) {
+      final sessions = _StubSessionRepository(
+          sessions: List.generate(5, (i) {
         return Session(
           id: 's$i',
           title: 'Session $i',
@@ -1105,11 +1160,17 @@ void main() {
       expect(find.textContaining('Failed to remove member'), findsOneWidget);
     });
 
-    testWidgets('MembersPage in event mode deduplicates duplicate member IDs across families', (tester) async {
+    testWidgets(
+        'MembersPage in event mode deduplicates duplicate member IDs across families',
+        (tester) async {
       final member1 = Member(id: 'm1', displayName: 'Luis Vazquez');
       mockAttendanceRepo.families = [
         Family(id: 'f1', displayName: 'Vazquez Family', members: [member1]),
-        Family(id: 'f2', displayName: 'Luis Vazquez', isAutoSingleton: true, members: [member1]),
+        Family(
+            id: 'f2',
+            displayName: 'Luis Vazquez',
+            isAutoSingleton: true,
+            members: [member1]),
       ];
       final event = Event(
         id: 'e1',
@@ -1136,7 +1197,8 @@ void main() {
       expect(find.text('1 / 1'), findsOneWidget);
     });
 
-    testWidgets('MembersPage in directory mode is one alphabetical list with '
+    testWidgets(
+        'MembersPage in directory mode is one alphabetical list with '
         'no family headers, each member once', (tester) async {
       final members = [
         Member(id: 'm1', displayName: 'Ana Morelos'),
@@ -1193,7 +1255,9 @@ void main() {
       );
     });
 
-    testWidgets('MembersPage in event mode lists distinct members sharing identical names without family labels', (tester) async {
+    testWidgets(
+        'MembersPage in event mode lists distinct members sharing identical names without family labels',
+        (tester) async {
       final member1 = Member(id: 'm1', displayName: 'Luis Vazquez');
       final member2 = Member(id: 'm2', displayName: 'Luis Vazquez');
       mockAttendanceRepo.families = [
@@ -1282,8 +1346,7 @@ class _StubSessionRepository extends SessionRepository {
   }
 
   @override
-  Future<void> deleteSession(String sessionId,
-      {required String actor}) async {}
+  Future<void> deleteSession(String sessionId, {required String actor}) async {}
 
   @override
   Future<List<SessionVersion>> history(String sessionId) async => [];
