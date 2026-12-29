@@ -33,8 +33,7 @@ void main() {
     expect(
       body.contains('GeneratedPluginRegistrant.register(with: self)'),
       isTrue,
-      reason:
-          'AppDelegate.didFinishLaunchingWithOptions must call '
+      reason: 'AppDelegate.didFinishLaunchingWithOptions must call '
           'GeneratedPluginRegistrant.register(with: self) so platform '
           'channels are available before main.dart awaits Firebase / '
           'SharedPreferences. See PR #54.',
@@ -44,11 +43,40 @@ void main() {
     expect(
       source.contains('FlutterImplicitEngineDelegate'),
       isFalse,
-      reason:
-          'FlutterImplicitEngineDelegate defers plugin registration past '
+      reason: 'FlutterImplicitEngineDelegate defers plugin registration past '
           'main.dart\'s startup awaits, causing MissingPluginException and '
           'a white screen on launch. Register plugins in '
           'didFinishLaunchingWithOptions instead.',
+    );
+  });
+
+  test('iOS AppDelegate excludes local data and settings from backups', () {
+    final file = File('ios/Runner/AppDelegate.swift');
+    expect(file.existsSync(), isTrue,
+        reason: 'ios/Runner/AppDelegate.swift must exist');
+
+    final source = file.readAsStringSync();
+
+    // Mirror Android's backup opt-out: plaintext attendance JSON in Documents
+    // and preferences (including the Apps Script URL) in Library must not be
+    // copied into iCloud or computer backups.
+    expect(
+      source.contains('isExcludedFromBackup = true'),
+      isTrue,
+      reason: 'AppDelegate must mark the app\'s local data and settings as '
+          'excluded from backup (URLResourceValues.isExcludedFromBackup), '
+          'matching Android\'s backup opt-out.',
+    );
+    expect(
+      source.contains('.documentDirectory'),
+      isTrue,
+      reason: 'Documents (attendance JSON files) must be excluded from backup.',
+    );
+    expect(
+      source.contains('.libraryDirectory'),
+      isTrue,
+      reason: 'Library (SharedPreferences and app settings, including the Apps '
+          'Script URL) must be excluded from backup.',
     );
   });
 }
