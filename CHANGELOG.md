@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.0](https://github.com/Shir0o/attd/compare/v1.24.21...v1.25.0) (2026-12-31)
+
+
+### Features
+
+* **attendance:** match a guest to an existing member ([#433](https://github.com/Shir0o/attd/issues/433)) ([8be4863](https://github.com/Shir0o/attd/commit/8be4863492633fed0c1fb5c93e57d01a38cc202c))
+
 ## [1.24.21](https://github.com/Shir0o/attd/compare/v1.24.20...v1.24.21) (2026-12-29)
 
 
