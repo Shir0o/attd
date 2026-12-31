@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.25.2](https://github.com/Shir0o/attd/compare/v1.25.1...v1.25.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **mcp:** update ws to &gt;=8.23.4 (alerts [#2](https://github.com/Shir0o/attd/issues/2), [#3](https://github.com/Shir0o/attd/issues/3)) ([#436](https://github.com/Shir0o/attd/issues/436)) ([91be1d2](https://github.com/Shir0o/attd/commit/91be1d2ea2180f4640acb330c7603c8b09ca2f3e))
+
+
+### Build System
+
+* **deps:** bump workmanager ([#428](https://github.com/Shir0o/attd/issues/428)) ([917a573](https://github.com/Shir0o/attd/commit/917a573b463e396d1cfde8cf3336c1372f1da7d6))
+
 ## [1.25.1](https://github.com/Shir0o/attd/compare/v1.25.0...v1.25.1) (2026-12-31)
 
 
