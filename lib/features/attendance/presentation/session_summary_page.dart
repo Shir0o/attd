@@ -339,6 +339,8 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
         content: Text('Guest matched to ${member.displayName}'),
         action: SnackBarAction(
           label: 'Undo',
+          // The theme's violet is hard to read on the dark snackbar.
+          textColor: context.conv.bg,
           onPressed: () =>
               _markingSession.undoMatchGuest(match, actor: 'User'),
         ),
