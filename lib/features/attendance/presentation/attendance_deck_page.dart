@@ -305,7 +305,7 @@ class _AttendanceDeckPageState extends State<AttendanceDeckPage> {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     // A fresh key per snackbar: the previous one may still be animating out.
-    _addedSnackBarText = GlobalKey();
+    _addedSnackBarText = UniqueKey();
     messenger.showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
@@ -354,8 +354,10 @@ class _AttendanceDeckPageState extends State<AttendanceDeckPage> {
     }
   }
 
-  /// Last "added · Here" snackbar's text, for finding where it landed.
-  GlobalKey _addedSnackBarText = GlobalKey();
+  /// Last "added · Here" snackbar's text, for finding where it landed. Never a
+  /// GlobalKey: the messenger builds the snackbar in every mounted Scaffold,
+  /// the page underneath's too, and that one would take the text from ours.
+  Key _addedSnackBarText = UniqueKey();
 
   /// The landing flight (#222 M3): the sheet control that was used flies to
   /// the person's Likely here tile when it is fully on screen, otherwise to
@@ -409,12 +411,22 @@ class _AttendanceDeckPageState extends State<AttendanceDeckPage> {
     );
   }
 
-  /// Global rect of the "added · Here" snackbar's bubble, once laid out.
+  /// Global rect of this page's "added · Here" snackbar bubble, once laid out.
   Rect? _addedSnackBarRect() {
-    final text = _addedSnackBarText.currentContext;
-    if (text == null || !text.mounted) return null;
+    if (!mounted) return null; // The flight can outlive the page.
+    Element? text;
+    void find(Element element) {
+      if (text != null) return;
+      if (element.widget.key == _addedSnackBarText) {
+        text = element;
+        return;
+      }
+      element.visitChildElements(find);
+    }
+
+    context.visitChildElements(find);
     RenderBox? bubble;
-    text.visitAncestorElements((element) {
+    text?.visitAncestorElements((element) {
       if (element.widget is! Material) return true;
       bubble = element.findRenderObject() as RenderBox?;
       return false;
