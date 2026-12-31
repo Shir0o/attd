@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.1](https://github.com/Shir0o/attd/compare/v1.25.0...v1.25.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ui:** show the name in the "added · Here" message ([#432](https://github.com/Shir0o/attd/issues/432)) ([9502f36](https://github.com/Shir0o/attd/commit/9502f360fe6b18bf9d036f7a244c2ef02c980e38))
+
 ## [1.25.0](https://github.com/Shir0o/attd/compare/v1.24.21...v1.25.0) (2026-12-31)
 
 
