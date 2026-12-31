@@ -463,6 +463,128 @@ void main() {
       expect(record.status, AttendanceStatus.present);
     });
 
+    group('matchGuest', () {
+      final guestMark = SessionRecord(
+        attendee: 'Charlie C',
+        status: AttendanceStatus.present,
+        isLate: true,
+        recordedAt: DateTime(2026, 10, 14, 9, 5),
+        recordedBy: 'User',
+      );
+      final guest =
+          Member(id: 'visitor_Charlie C', displayName: 'Charlie C', isVisitor: true);
+
+      AttendanceMarkingSession start(
+        List<SessionRecord> extra, {
+        List<String> excluded = const [],
+      }) =>
+          AttendanceMarkingSession(
+            session: baseSession.copyWith(
+              records: [...baseSession.records, ...extra],
+              excludedMemberIds: excluded,
+            ),
+            baseMembers: [memberA, memberB],
+            event: baseEvent,
+            sessionRepository: sessionRepo,
+            attendanceRepository: attendanceRepo,
+            eventRepository: eventRepo,
+          );
+
+      test('turns the guest mark into the member\'s own and joins the roster',
+          () async {
+        final marking = start([guestMark]);
+
+        final match = await marking.matchGuest(guest, memberC);
+
+        expect(match, isNotNull);
+        final saved = sessionRepo.savedSnapshots.last.records;
+        expect(saved, hasLength(3));
+        final mark = saved.singleWhere((r) => r.memberId == 'm3');
+        expect(mark.attendee, 'Charlie Clark');
+        expect(mark.status, AttendanceStatus.present);
+        expect(mark.isLate, isTrue);
+        expect(mark.recordedAt, guestMark.recordedAt);
+        expect(saved.where(AttendanceMarkingSession.isGuestRecord), isEmpty);
+        expect(eventRepo.events.single.memberIds, ['m1', 'm2', 'm3']);
+        expect(marking.sessionMembers.map((m) => m.id), ['m1', 'm2', 'm3']);
+      });
+
+      test('a guest marked here wins over the member\'s own absence', () async {
+        final marking = start([guestMark]);
+
+        await marking.matchGuest(guest, memberB);
+
+        final saved = sessionRepo.savedSnapshots.last.records;
+        expect(saved, hasLength(2));
+        expect(marking.getStatus(memberB), AttendanceStatus.present);
+        expect(eventRepo.updatedEvents, isEmpty);
+      });
+
+      test('keeps the member\'s own mark when both are here', () async {
+        final marking = start([guestMark]);
+
+        await marking.matchGuest(guest, memberA);
+
+        final saved = sessionRepo.savedSnapshots.last.records;
+        expect(saved, hasLength(2));
+        final mark = saved.singleWhere((r) => r.memberId == 'm1');
+        expect(mark.isLate, isFalse);
+        expect(mark.recordedAt, DateTime(2026, 10, 14, 9, 0));
+      });
+
+      test('works when the guest was typed with the member\'s exact name',
+          () async {
+        final marking =
+            start([guestMark.copyWith(attendee: 'Charlie Clark')]);
+
+        await marking.matchGuest(
+          guest.copyWith(displayName: 'Charlie Clark'),
+          memberC,
+        );
+
+        final saved = sessionRepo.savedSnapshots.last.records;
+        expect(saved, hasLength(3));
+        expect(saved.last.memberId, 'm3');
+      });
+
+      test('undo puts back both marks and the roster, and keeps later marks',
+          () async {
+        final marking = start([guestMark], excluded: ['m3']);
+
+        final match = (await marking.matchGuest(guest, memberC))!;
+        expect(marking.session.excludedMemberIds, isEmpty);
+        await marking.markMember(memberB, AttendanceStatus.present);
+        await marking.undoMatchGuest(match);
+
+        final saved = sessionRepo.savedSnapshots.last;
+        expect(saved.records, hasLength(3));
+        expect(saved.records, contains(same(guestMark)));
+        expect(saved.records.where((r) => r.memberId == 'm3'), isEmpty);
+        expect(saved.excludedMemberIds, ['m3']);
+        expect(marking.getStatus(memberB), AttendanceStatus.present);
+        expect(eventRepo.events.single.memberIds, ['m1', 'm2']);
+      });
+
+      test('undo leaves someone who was already on the roster there', () async {
+        final marking = start([guestMark]);
+
+        final match = (await marking.matchGuest(guest, memberB))!;
+        await marking.undoMatchGuest(match);
+
+        expect(marking.getStatus(memberB), AttendanceStatus.absent);
+        expect(marking.session.records, hasLength(3));
+        expect(eventRepo.updatedEvents, isEmpty);
+      });
+
+      test('changes nothing when there is no such guest', () async {
+        final marking = start(const []);
+
+        expect(await marking.matchGuest(guest, memberC), isNull);
+        expect(sessionRepo.savedSnapshots, isEmpty);
+        expect(eventRepo.updatedEvents, isEmpty);
+      });
+    });
+
     test('undo rolls back session to exact prior state and persists restored snapshot', () async {
       final markingSession = AttendanceMarkingSession(
         session: baseSession,

@@ -81,7 +81,7 @@ The members expected at one event; the people Who to Check On evaluates. Adding 
 _Avoid_: Roster (unqualified), event members, attendee list
 
 **Guest Mark**:
-An attendance mark recorded for an attendee not on the event's roster (any event, including a Handed-off Event, where it is the only way to add someone), preserving the attendee name snapshot with a null member ID for the session without adding them to the roster. Adding someone to the roster instead creates a member, not a Guest Mark. Legitimate attendance: never flagged by the storage inspector.
+An attendance mark recorded for an attendee not on the event's roster (any event, including a Handed-off Event, where it is the only way to add someone), preserving the attendee name snapshot with a null member ID for the session without adding them to the roster. Adding someone to the roster instead creates a member, not a Guest Mark. Legitimate attendance: never flagged by the storage inspector. When the guest turns out to be in the Member Directory, a Guest Match ("Match to a member" on the session summary) turns the mark into that member's own for that one session, puts them on the Event Roster and leaves no guest entry behind.
 _Avoid_: Walk-in, temporary member, unlisted attendee, unlinked mark
 
 **Who to Check On**:

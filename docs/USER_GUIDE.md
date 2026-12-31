@@ -27,6 +27,7 @@ The Members tab is where you manage your roster.
 The core interaction of the app.
 - **Event Selection**: Choose from existing events or create a "custom" session.
 - **Name Grid**: Everyone on the roster appears as a tile in one alphabetical grid. Tap a name to mark them present, and use the letter strip at the side to jump to a letter.
+- **Guest who is already a member**: If you marked someone as a guest and they turn out to be in your members, open the saved session, tap the three dots on their row and choose **Match to a member**. Their guest entry becomes the member's own attendance for that session, and **Undo** takes it back.
 - **Real-time Stats**: View the percentage of present members as you go.
 
 ### 4. Handing Off a Session

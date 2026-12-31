@@ -17,6 +17,7 @@ import '../models/member.dart';
 import '../utils/session_roster_utils.dart';
 import 'add_guest_sheet.dart';
 import 'attendance_roster_list.dart';
+import 'match_guest_sheet.dart';
 
 class SessionSummaryPage extends StatefulWidget {
   const SessionSummaryPage({
@@ -308,6 +309,47 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
     await _markingSession.editMemberName(member, newName, actor: 'User');
   }
 
+  /// The "matched" snackbar while its Undo is on offer. Undo works on this
+  /// page's session, so the snackbar leaves with the page.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _matchSnackBar;
+
+  /// Asks which member [guest] is and turns the Guest Mark into their own.
+  Future<void> _matchGuest(Member guest) async {
+    final member = await showModalBottomSheet<Member>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => MatchGuestSheet(
+        guestName: guest.displayName,
+        members: _allMembers,
+        rosterMemberIds: _currentEvent?.memberIds.toSet(),
+      ),
+    );
+    if (member == null) return;
+
+    final match =
+        await _markingSession.matchGuest(guest, member, actor: 'User');
+    if (match == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final snackBar = messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        persist: false,
+        content: Text('Guest matched to ${member.displayName}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () =>
+              _markingSession.undoMatchGuest(match, actor: 'User'),
+        ),
+      ),
+    );
+    _matchSnackBar = snackBar;
+    unawaited(snackBar.closed.then((_) {
+      if (_matchSnackBar == snackBar) _matchSnackBar = null;
+    }));
+  }
+
   Future<void> _removeMemberFromSession(Member member) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -406,7 +448,7 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
     final roster = SessionRoster(_currentSession, _displayMembers);
     final allDisplayMembers = roster.sortedMembers;
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: colorScheme.surface,
       appBar: AppBar(
         backgroundColor: colorScheme.surface.withValues(alpha: 0.95),
@@ -530,12 +572,24 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
                 onToggle: _toggleAttendance,
                 onEdit: _editMemberName,
                 onRemove: _removeMemberFromSession,
+                // Someone else's (handed-off) event only records guests, and
+                // there is nobody to match to in an empty directory.
+                onMatchGuest: _allMembers.isEmpty ||
+                        (_currentEvent?.isHandedOff ?? false)
+                    ? null
+                    : _matchGuest,
                 disableAnimations: widget.disableAnimations,
               ),
             ),
           ],
         ),
       ),
+    );
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _matchSnackBar?.close();
+      },
+      child: page,
     );
   }
 }
