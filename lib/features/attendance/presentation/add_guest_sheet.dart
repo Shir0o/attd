@@ -238,7 +238,7 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
                   child: Column(
                     children: [
                       for (final member in suggestions)
-                        _SuggestionRow(
+                        MemberSuggestionRow(
                           key: Key('addSheetSuggestion_${member.id}'),
                           member: member,
                           // The surname sits in the subtitle, so the title
@@ -342,18 +342,22 @@ class _AddMemberSheetState extends State<AddMemberSheet> {
   }
 }
 
-class _SuggestionRow extends StatelessWidget {
-  const _SuggestionRow({
+/// A tappable person from the Member Directory, in [AddMemberSheet] and the
+/// match-guest sheet.
+class MemberSuggestionRow extends StatelessWidget {
+  const MemberSuggestionRow({
     super.key,
     required this.member,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.icon = Icons.add_rounded,
   });
 
   final Member member;
   final String title;
   final String subtitle;
+  final IconData icon;
 
   /// Receives the row's global rect.
   final ValueChanged<Rect> onTap;
@@ -408,7 +412,7 @@ class _SuggestionRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.add_rounded, color: c.primary, size: 20),
+                Icon(icon, color: c.primary, size: 20),
               ],
             ),
           ),

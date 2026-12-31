@@ -1784,6 +1784,163 @@ void main() {
       isFalse,
     );
   });
+
+  group('matching a guest to a member', () {
+    late MockSessionRepository sessionRepo;
+    late MockAttendanceRepository attendanceRepo;
+    late MockEventRepository eventRepo;
+
+    Future<void> pumpSummary(
+      WidgetTester tester, {
+      String? handoffEventId,
+    }) async {
+      sessionRepo = MockSessionRepository();
+      attendanceRepo = MockAttendanceRepository();
+      eventRepo = MockEventRepository();
+      final alice = Member(id: '1', displayName: 'Alice Adams');
+      attendanceRepo.setFamilies([
+        Family(id: 'f1', displayName: 'Adams', members: [alice]),
+        Family(id: 'f2', displayName: 'Brown', members: [
+          Member(id: '2', displayName: 'Robert Brown'),
+        ]),
+      ]);
+      final event = Event(
+        id: 'e1',
+        title: 'Test Session',
+        time: const TimeOfDay(hour: 9, minute: 0),
+        frequency: 'Weekly',
+        memberIds: const ['1'],
+        handoffEventId: handoffEventId,
+        createdAt: DateTime(2026),
+      );
+      eventRepo.seed(event);
+      final session = Session(
+        id: 's1',
+        eventId: 'e1',
+        title: 'Test Session',
+        sessionDate: DateTime(2026, 10, 27),
+        records: [
+          SessionRecord(
+            memberId: '1',
+            attendee: 'Alice Adams',
+            status: AttendanceStatus.absent,
+            recordedAt: DateTime(2026, 10, 27),
+            recordedBy: 'User',
+          ),
+          SessionRecord(
+            attendee: 'Rob Brown',
+            status: AttendanceStatus.present,
+            recordedAt: DateTime(2026, 10, 27),
+            recordedBy: 'User',
+          ),
+        ],
+        createdAt: DateTime(2026, 10, 27),
+        updatedAt: DateTime(2026, 10, 27),
+        createdBy: 'User',
+      );
+      sessionRepo.addSession(session);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SessionSummaryPage(
+                      session: session,
+                      members: [alice],
+                      sessionRepository: sessionRepo,
+                      attendanceRepository: attendanceRepo,
+                      eventRepository: eventRepo,
+                      event: event,
+                      showCheckOn: false,
+                      disableAnimations: true,
+                    ),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('moves the mark to the member, and Undo takes it back', (
+      tester,
+    ) async {
+      await pumpSummary(tester);
+      expect(find.text('Visitor'), findsOneWidget);
+
+      await openRowAction(tester, 'Rob Brown', 'Match to a member');
+      expect(find.text('Who is Rob Brown?'), findsOneWidget);
+      await tester.tap(find.text('Robert Brown'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Visitor'), findsNothing);
+      expect(find.text('Rob Brown'), findsNothing);
+      expect(find.text('Robert Brown'), findsOneWidget);
+      expect(find.text('Guest matched to Robert Brown'), findsOneWidget);
+      var saved = (await sessionRepo.findSessionById('s1'))!.records;
+      expect(saved.map((r) => r.memberId), ['1', '2']);
+      expect(eventRepo.updateCalls.last.memberIds, ['1', '2']);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Visitor'), findsOneWidget);
+      expect(find.text('Rob Brown'), findsOneWidget);
+      expect(find.text('Robert Brown'), findsNothing);
+      saved = (await sessionRepo.findSessionById('s1'))!.records;
+      expect(saved.map((r) => r.memberId), ['1', null]);
+      expect(eventRepo.updateCalls.last.memberIds, ['1']);
+    });
+
+    testWidgets('changes nothing when the sheet is closed without a pick', (
+      tester,
+    ) async {
+      await pumpSummary(tester);
+      await openRowAction(tester, 'Rob Brown', 'Match to a member');
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Visitor'), findsOneWidget);
+      expect(eventRepo.updateCalls, isEmpty);
+    });
+
+    testWidgets('the Undo message leaves with the page', (tester) async {
+      await pumpSummary(tester);
+      await openRowAction(tester, 'Rob Brown', 'Match to a member');
+      await tester.tap(find.text('Robert Brown'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+    });
+
+    testWidgets('is offered on guests only', (tester) async {
+      await pumpSummary(tester);
+      await tester.tap(find.byTooltip('More actions for Alice Adams'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit name'), findsOneWidget);
+      expect(find.text('Match to a member'), findsNothing);
+    });
+
+    testWidgets('is not offered on a handed-off event', (tester) async {
+      await pumpSummary(tester, handoffEventId: 'owner-event');
+      await tester.tap(find.byTooltip('More actions for Rob Brown'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit name'), findsOneWidget);
+      expect(find.text('Match to a member'), findsNothing);
+    });
+  });
 }
 
 class _ThrowingSessionRepository extends SessionRepository {

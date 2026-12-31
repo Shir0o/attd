@@ -24,6 +24,7 @@ class AttendanceRosterList extends StatefulWidget {
     required this.onToggle,
     this.onEdit,
     this.onRemove,
+    this.onMatchGuest,
     this.showSearch = true,
     this.disableAnimations = false,
   });
@@ -34,6 +35,9 @@ class AttendanceRosterList extends StatefulWidget {
 
   final void Function(Member member)? onEdit;
   final void Function(Member member)? onRemove;
+
+  /// Offered on visitors only: says which existing member a guest is.
+  final void Function(Member member)? onMatchGuest;
   final bool showSearch;
 
   /// When true, skips the 800ms skeleton frame and disables shimmer animation.
@@ -201,6 +205,7 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
             onToggle: (val) => widget.onToggle(m, val),
             onEdit: widget.onEdit,
             onRemove: widget.onRemove,
+            onMatchGuest: m.isVisitor ? widget.onMatchGuest : null,
           ),
         );
       }
@@ -224,6 +229,7 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
             onToggle: (val) => widget.onToggle(m, val),
             onEdit: widget.onEdit,
             onRemove: widget.onRemove,
+            onMatchGuest: m.isVisitor ? widget.onMatchGuest : null,
           ),
         );
       }
@@ -258,6 +264,7 @@ class _MemberRow extends StatelessWidget {
     required this.onToggle,
     this.onEdit,
     this.onRemove,
+    this.onMatchGuest,
   });
 
   final Member member;
@@ -265,6 +272,7 @@ class _MemberRow extends StatelessWidget {
   final ValueChanged<bool> onToggle;
   final void Function(Member)? onEdit;
   final void Function(Member)? onRemove;
+  final void Function(Member)? onMatchGuest;
 
   @override
   Widget build(BuildContext context) {
@@ -342,6 +350,7 @@ class _MemberRow extends StatelessWidget {
               member: member,
               onEdit: onEdit,
               onRemove: onRemove,
+              onMatchGuest: onMatchGuest,
             ),
         ],
       ),
@@ -354,20 +363,23 @@ class _MemberRow extends StatelessWidget {
   }
 }
 
-enum _RowAction { edit, remove }
+enum _RowAction { matchGuest, edit, remove }
 
 /// The visible per-row "more" control: a 48dp target that opens a small menu
-/// with Edit name and Remove from session (the destructive one in danger ink).
+/// with Edit name and Remove from session (the destructive one in danger ink),
+/// and on a visitor's row Match to a member.
 class _MoreActionsButton extends StatelessWidget {
   const _MoreActionsButton({
     required this.member,
     this.onEdit,
     this.onRemove,
+    this.onMatchGuest,
   });
 
   final Member member;
   final void Function(Member)? onEdit;
   final void Function(Member)? onRemove;
+  final void Function(Member)? onMatchGuest;
 
   @override
   Widget build(BuildContext context) {
@@ -383,6 +395,8 @@ class _MoreActionsButton extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: AppRadii.compactR),
       onSelected: (action) {
         switch (action) {
+          case _RowAction.matchGuest:
+            onMatchGuest?.call(member);
           case _RowAction.edit:
             onEdit?.call(member);
           case _RowAction.remove:
@@ -390,6 +404,14 @@ class _MoreActionsButton extends StatelessWidget {
         }
       },
       itemBuilder: (context) => [
+        if (onMatchGuest != null)
+          PopupMenuItem(
+            value: _RowAction.matchGuest,
+            child: Text(
+              'Match to a member',
+              style: AppTypography.geist(fontSize: 15, color: c.ink),
+            ),
+          ),
         if (onEdit != null)
           PopupMenuItem(
             value: _RowAction.edit,

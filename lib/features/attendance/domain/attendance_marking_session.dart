@@ -15,6 +15,30 @@ import '../models/member.dart';
 
 final _log = AppLogger('AttendanceMarkingSession');
 
+/// What [AttendanceMarkingSession.matchGuest] changed, so
+/// [AttendanceMarkingSession.undoMatchGuest] can put back exactly that.
+class GuestMatch {
+  const GuestMatch({
+    required this.guest,
+    required this.member,
+    required this.replacedRecords,
+    required this.wasExcluded,
+    required this.joinedRoster,
+  });
+
+  final Member guest;
+  final Member member;
+
+  /// The guest's mark, and the member's own mark when there was one.
+  final List<SessionRecord> replacedRecords;
+
+  /// Whether the member had been removed from this session before.
+  final bool wasExcluded;
+
+  /// Whether the match put the member on the Event Roster.
+  final bool joinedRoster;
+}
+
 /// The in-process domain module and state coordinator governing active
 /// attendance recording, optimistic persistence serialization, undo history,
 /// and member/guest identity resolution for a session.
@@ -348,6 +372,117 @@ class AttendanceMarkingSession extends ChangeNotifier {
         isPresent ? AttendanceStatus.present : AttendanceStatus.absent;
     await markMember(resolved, status, actor: actor);
     return resolved;
+  }
+
+  /// Turns [guest]'s Guest Mark in this session into [member]'s own mark, for
+  /// a guest who turns out to be in the Member Directory already. The guest
+  /// entry goes away, and the member joins the Event Roster, as they would
+  /// have if picked in "Add someone".
+  ///
+  /// When the member also has a mark here, one mark is kept: present wins over
+  /// absent, and between equal marks the member's own is kept.
+  ///
+  /// Other sessions are not touched. Returns null, changing nothing, when the
+  /// session holds no such Guest Mark.
+  Future<GuestMatch?> matchGuest(
+    Member guest,
+    Member member, {
+    String? actor,
+  }) async {
+    bool isGuestMark(SessionRecord r) =>
+        _matchesRecord(r, attendeeName: guest.displayName);
+    // An unlinked mark under the member's name already displays as theirs.
+    bool isMembersMark(SessionRecord r) =>
+        _matchesRecord(r,
+            memberId: member.id, attendeeName: member.displayName) ||
+        _matchesRecord(r, attendeeName: member.displayName);
+
+    if (!_currentSession.records.any(isGuestMark)) return null;
+
+    final ev = _event;
+    final joinsRoster = ev != null &&
+        _eventRepository != null &&
+        !ev.memberIds.contains(member.id);
+    await ensureMemberInEvent(member.id);
+
+    _pushUndoState();
+    final before = _currentSession;
+    final replaced = <SessionRecord>[
+      ...before.records.where((r) => isMembersMark(r) && !isGuestMark(r)),
+      ...before.records.where(isGuestMark),
+    ];
+    final kept = replaced.firstWhere(
+      (r) => r.status == AttendanceStatus.present,
+      orElse: () => replaced.first,
+    );
+
+    _sessionMembers.removeWhere(
+        (m) => isGuestMember(m) && m.displayName == guest.displayName);
+    if (!_sessionMembers.any((m) => m.id == member.id)) {
+      _sessionMembers.add(member);
+    }
+
+    _currentSession = before.copyWith(
+      records: [
+        ...before.records.where((r) => !replaced.contains(r)),
+        kept.copyWith(memberId: member.id, attendee: member.displayName),
+      ],
+      excludedMemberIds: [
+        ...before.excludedMemberIds.where((id) => id != member.id),
+      ],
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _enqueueSave(_currentSession, actor: actor);
+    return GuestMatch(
+      guest: guest,
+      member: member,
+      replacedRecords: replaced,
+      wasExcluded: before.excludedMemberIds.contains(member.id),
+      joinedRoster: joinsRoster,
+    );
+  }
+
+  /// Takes back [match], leaving every other change made since in place.
+  Future<void> undoMatchGuest(GuestMatch match, {String? actor}) async {
+    final memberId = match.member.id;
+    _pushUndoState();
+    _sessionMembers.add(match.guest.copyWith(id: ''));
+    if (match.joinedRoster) {
+      _sessionMembers.removeWhere((m) => m.id == memberId);
+    }
+    _currentSession = _currentSession.copyWith(
+      records: [
+        ..._currentSession.records
+            .where((r) => cleanMemberId(r.memberId) != memberId),
+        ...match.replacedRecords,
+      ],
+      excludedMemberIds: [
+        ..._currentSession.excludedMemberIds,
+        if (match.wasExcluded) memberId,
+      ],
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    final save = _enqueueSave(_currentSession, actor: actor);
+    if (match.joinedRoster) await _removeMemberFromEvent(memberId);
+    await save;
+  }
+
+  Future<void> _removeMemberFromEvent(String memberId) async {
+    final ev = _event;
+    final repo = _eventRepository;
+    if (ev == null || repo == null) return;
+    final updated = ev.copyWith(
+      memberIds: [...ev.memberIds.where((id) => id != memberId)],
+      updatedAt: DateTime.now(),
+    );
+    _event = updated;
+    try {
+      await repo.updateEvent(updated);
+    } catch (e, st) {
+      _log.warning('Error removing member from event: $e\n$st');
+    }
   }
 
   /// Ensures that [memberId] is registered in the current event's roster.
