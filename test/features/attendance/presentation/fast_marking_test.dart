@@ -101,25 +101,38 @@ Future<Harness> pumpPage(
   List<Family>? families,
   bool disableAnimations = true,
   ThemeData? theme,
+  bool overAnotherPage = false,
 }) async {
   final sessions = MockSessionRepository();
   if (withHistory) sessions.setSessions(_history());
   final roster = families ?? [_nguyens, _okafor];
   final members = roster.expand((f) => f.members).toList();
 
+  final page = AttendanceDeckPage(
+    session: _session(seed: seed, members: members),
+    members: members,
+    sessionRepository: sessions,
+    attendanceRepository: MockAttendanceRepository(),
+    eventRepository: MockEventRepository(),
+    disableAnimations: disableAnimations,
+  );
   await tester.pumpWidget(
     MaterialApp(
       theme: theme,
-      home: AttendanceDeckPage(
-        session: _session(seed: seed, members: members),
-        members: members,
-        sessionRepository: sessions,
-        attendanceRepository: MockAttendanceRepository(),
-        eventRepository: MockEventRepository(),
-        disableAnimations: disableAnimations,
-      ),
+      // Deeper than the pushed page's Scaffold, like the Hub's: it builds last,
+      // so it would win anything the two can't share.
+      home: overAnotherPage
+          ? const Center(child: Center(child: Center(child: Scaffold())))
+          : page,
     ),
   );
+  if (overAnotherPage) {
+    // As in the app, where the Hub's Scaffold stays mounted underneath and is
+    // handed every snackbar too.
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+  }
   await tester.pumpAndSettle();
   return (sessions: sessions);
 }
@@ -1316,6 +1329,7 @@ void main() {
       WidgetTester tester, {
       List<Family>? families,
       bool disableAnimations = false,
+      bool overAnotherPage = false,
     }) async {
       tester.view.physicalSize = const Size(822, 1782); // 411x891 logical
       tester.view.devicePixelRatio = 2;
@@ -1325,6 +1339,7 @@ void main() {
         disableAnimations: disableAnimations,
         // The app's floating snackbar, which the flight lands on.
         theme: AppTheme.lightTheme(),
+        overAnotherPage: overAnotherPage,
       );
     }
 
@@ -1470,6 +1485,50 @@ void main() {
       );
       expect(rects, isNotEmpty);
       expectRectNear(rects.last, tester.getRect(snackBarOf('Zed Zulu')));
+    });
+
+    group('opened over another page, as in the app', () {
+      Rect bubbleOf(WidgetTester tester, String name) =>
+          tester.getRect(snackBarOf(name));
+
+      for (final disableAnimations in [false, true]) {
+        testWidgets(
+            'each add in a row shows its text, then goes away '
+            '(animations ${disableAnimations ? 'off' : 'on'})', (tester) async {
+          await pumpPhone(
+            tester,
+            families: bigRoster,
+            disableAnimations: disableAnimations,
+            overAnotherPage: true,
+          );
+          for (final name in ['Zed Zulu', 'Zoe Zephyr', 'Zia Zane']) {
+            await submit(tester, name, const Key('addSheetAddToRoster'));
+            expect(tester.takeException(), isNull);
+            final text = find.text('$name added · Here');
+            expect(text, findsOneWidget);
+            final bubble = bubbleOf(tester, name);
+            expect(tester.getSize(text).height, greaterThan(0));
+            expect(bubble.height, greaterThanOrEqualTo(48));
+            expect(
+              bubble.bottom,
+              lessThanOrEqualTo(tester.getRect(pill).top),
+            );
+          }
+          await tester.pump(const Duration(seconds: 5));
+          await tester.pumpAndSettle();
+          expect(find.byType(SnackBar), findsNothing);
+        });
+      }
+
+      testWidgets('an off-screen tile still lands in the snackbar',
+          (tester) async {
+        await pumpPhone(tester, families: bigRoster, overAnotherPage: true);
+        final rects =
+            await submit(tester, 'Zed Zulu', const Key('addSheetAddToRoster'));
+        expect(tester.takeException(), isNull);
+        expect(rects, isNotEmpty);
+        expectRectNear(rects.last, bubbleOf(tester, 'Zed Zulu'));
+      });
     });
 
     testWidgets('cancelling the sheet flies nothing', (tester) async {
