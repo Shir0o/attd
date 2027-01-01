@@ -13,6 +13,7 @@ import 'package:attendance_tracker/features/attendance/presentation/session_summ
 import 'package:attendance_tracker/features/hub/data/event_repository.dart';
 import 'package:attendance_tracker/features/hub/domain/event.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class MockSessionRepository extends SessionRepository {
@@ -122,7 +123,8 @@ class MockAttendanceRepository extends AttendanceRepository {
   }
 
   @override
-  Future<Family> addFamily(String displayName, {bool isAutoSingleton = false}) async {
+  Future<Family> addFamily(String displayName,
+      {bool isAutoSingleton = false}) async {
     final family = Family(id: 'f1', displayName: displayName, members: []);
     _families.add(family);
     _controller.add(_families);
@@ -281,17 +283,18 @@ void main() {
     // Issue 196: no Present/Absent hero here any more — the roster is the
     // screen. Counts live on Insights.
     expect(find.text('PRESENT'), findsNothing);
-    
+
     // Check that we have switches in the list
     expect(find.byType(ConvToggle), findsNWidgets(2));
   });
 
-  testWidgets('SessionSummaryPage preserves historical names (Authoritative History)', (
+  testWidgets(
+      'SessionSummaryPage preserves historical names (Authoritative History)', (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
     final mockAttendanceRepo = MockAttendanceRepository();
-    
+
     final member1 = Member(id: '1', displayName: 'Alice');
     final family = Family(id: 'f1', displayName: 'Family', members: [member1]);
     mockAttendanceRepo.setFamilies([family]);
@@ -347,7 +350,8 @@ void main() {
     expect(find.text('Alicia'), findsNothing);
   });
 
-  testWidgets('SessionSummaryPage toggling attendance updates repository via Switch', (
+  testWidgets(
+      'SessionSummaryPage toggling attendance updates repository via Switch', (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
@@ -381,7 +385,7 @@ void main() {
 
     // Initially Absent
     expect(find.text('Alice'), findsOneWidget);
-    
+
     final switchFinder = find.byType(ConvToggle);
     expect(tester.widget<ConvToggle>(switchFinder).value, isFalse);
 
@@ -501,12 +505,15 @@ void main() {
 
     // Check dialog
     expect(find.text('Edit Member'), findsOneWidget);
-    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')), 'Alicia');
+    await tester.enterText(
+        find.byWidgetPredicate(
+            (w) => w is TextField && w.key != const Key('rosterSearchField')),
+        'Alicia');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(find.text('Alicia'), findsOneWidget);
-    
+
     final updatedSession = await mockRepo.findSessionById('s1');
     expect(updatedSession?.records.first.attendee, 'Alicia');
   });
@@ -552,7 +559,8 @@ void main() {
 
     // Check dialog
     expect(find.text('Delete Session'), findsOneWidget);
-    expect(find.textContaining('Are you sure you want to delete'), findsOneWidget);
+    expect(
+        find.textContaining('Are you sure you want to delete'), findsOneWidget);
 
     // Cancel
     await tester.tap(find.text('Cancel'));
@@ -577,7 +585,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
-    
+
     // Only Alice is in the expected member list
     final member1 = Member(id: '1', displayName: 'Alice');
 
@@ -669,8 +677,11 @@ void main() {
     expect(find.text('Add someone'), findsOneWidget);
 
     // Enter name "Charlie"
-    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')), 'Charlie');
-    
+    await tester.enterText(
+        find.byWidgetPredicate(
+            (w) => w is TextField && w.key != const Key('rosterSearchField')),
+        'Charlie');
+
     // Tap "Add to roster"
     await tester.tap(find.byKey(const Key('addSheetAddToRoster')));
     await tester.pumpAndSettle();
@@ -724,7 +735,9 @@ void main() {
     expect(find.byKey(convMorphSheetBoundsKey), findsNothing);
   });
 
-  testWidgets('SessionSummaryPage adding an existing global member appends them to event.memberIds', (
+  testWidgets(
+      'SessionSummaryPage adding an existing global member appends them to event.memberIds',
+      (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
@@ -780,7 +793,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.person_add));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')), 'Bob');
+    await tester.enterText(
+        find.byWidgetPredicate(
+            (w) => w is TextField && w.key != const Key('rosterSearchField')),
+        'Bob');
     await tester.pumpAndSettle();
     // Tap suggestion
     await tester.tap(find.text('Bob').last);
@@ -798,7 +814,9 @@ void main() {
     expect(find.text('Bob'), findsOneWidget);
   });
 
-  testWidgets('SessionSummaryPage adding a new name with Guest off creates a real global member', (
+  testWidgets(
+      'SessionSummaryPage adding a new name with Guest off creates a real global member',
+      (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
@@ -853,7 +871,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.person_add));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')), 'Charlie');
+    await tester.enterText(
+        find.byWidgetPredicate(
+            (w) => w is TextField && w.key != const Key('rosterSearchField')),
+        'Charlie');
     await tester.tap(find.byKey(const Key('addSheetAddToRoster')));
     await tester.pumpAndSettle();
 
@@ -874,7 +895,9 @@ void main() {
     expect(charlieRecord.memberId, equals(charlie.id));
   });
 
-  testWidgets('SessionSummaryPage adding a new name with Guest ON keeps it as a visitor', (
+  testWidgets(
+      'SessionSummaryPage adding a new name with Guest ON keeps it as a visitor',
+      (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
@@ -926,7 +949,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.person_add));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')), 'Daria');
+    await tester.enterText(
+        find.byWidgetPredicate(
+            (w) => w is TextField && w.key != const Key('rosterSearchField')),
+        'Daria');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('addSheetMarkGuest')));
     await tester.pumpAndSettle();
@@ -1047,7 +1073,8 @@ void main() {
     expect(find.byTooltip('More actions for Alice'), findsOneWidget);
   });
 
-  testWidgets('SessionSummaryPage edit member with empty/unchanged name is a no-op', (
+  testWidgets(
+      'SessionSummaryPage edit member with empty/unchanged name is a no-op', (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
@@ -1093,7 +1120,10 @@ void main() {
     // Open edit dialog, clear text, save -> empty path early-return
     await openRowAction(tester, 'Alice', 'Edit name');
     await tester.pumpAndSettle();
-    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')), '');
+    await tester.enterText(
+        find.byWidgetPredicate(
+            (w) => w is TextField && w.key != const Key('rosterSearchField')),
+        '');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Alice'), findsOneWidget);
@@ -1106,7 +1136,8 @@ void main() {
     expect(find.text('Alice'), findsOneWidget);
   });
 
-  testWidgets('SessionSummaryPage edit visitor renames matching record by name', (
+  testWidgets('SessionSummaryPage edit visitor renames matching record by name',
+      (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
@@ -1144,7 +1175,10 @@ void main() {
     expect(find.text('Bob'), findsOneWidget);
     await openRowAction(tester, 'Bob', 'Edit name');
     await tester.pumpAndSettle();
-    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')), 'Bobby');
+    await tester.enterText(
+        find.byWidgetPredicate(
+            (w) => w is TextField && w.key != const Key('rosterSearchField')),
+        'Bobby');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -1233,7 +1267,8 @@ void main() {
     expect(find.text('Alice'), findsOneWidget);
   });
 
-  testWidgets('SessionSummaryPage delete error surfaces snackbar (does not pop)', (
+  testWidgets(
+      'SessionSummaryPage delete error surfaces snackbar (does not pop)', (
     WidgetTester tester,
   ) async {
     final mockRepo = _ThrowingSessionRepository();
@@ -1410,7 +1445,9 @@ void main() {
     },
   );
 
-  testWidgets('SessionSummaryPage rebuilds roster when event.memberIds changes via stream', (
+  testWidgets(
+      'SessionSummaryPage rebuilds roster when event.memberIds changes via stream',
+      (
     WidgetTester tester,
   ) async {
     // Tall viewport so the full roster builds within the lazy list.
@@ -1575,8 +1612,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final absentRecord =
-        (await mockRepo.findSessionById('s1'))?.records.single;
+    final absentRecord = (await mockRepo.findSessionById('s1'))?.records.single;
     expect(absentRecord?.status, AttendanceStatus.absent);
     expect(absentRecord?.isLate, isFalse);
 
@@ -1590,7 +1626,9 @@ void main() {
     expect(restored?.isLate, isFalse);
   });
 
-  testWidgets('SessionSummaryPage adding an excluded member restores them from excludedMemberIds and updates version', (
+  testWidgets(
+      'SessionSummaryPage adding an excluded member restores them from excludedMemberIds and updates version',
+      (
     WidgetTester tester,
   ) async {
     final mockRepo = MockSessionRepository();
@@ -1653,7 +1691,8 @@ void main() {
 
     // Type Alice and pick existing member
     await tester.enterText(
-      find.byWidgetPredicate((w) => w is TextField && w.key != const Key('rosterSearchField')),
+      find.byWidgetPredicate(
+          (w) => w is TextField && w.key != const Key('rosterSearchField')),
       'Alice',
     );
     await tester.pumpAndSettle();
@@ -1941,6 +1980,72 @@ void main() {
       expect(find.text('Match to a member'), findsNothing);
     });
   });
+
+  testWidgets(
+      'header and member row do not truncate at 320x568 @ 1.6x text scale',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final mockRepo = MockSessionRepository();
+    final alice = Member(id: 'a', displayName: 'Alice Smith');
+    final session = Session(
+      id: 's1',
+      title: 'Test Session',
+      sessionDate: DateTime(2023, 10, 27),
+      records: [
+        SessionRecord(
+          memberId: 'a',
+          attendee: 'Alice Smith',
+          status: AttendanceStatus.present,
+          recordedAt: DateTime.now(),
+          recordedBy: 'User',
+        ),
+      ],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+      createdBy: 'User',
+    );
+    mockRepo.addSession(session);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SessionSummaryPage(
+          session: session,
+          members: [alice],
+          sessionRepository: mockRepo,
+          disableAnimations: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final rosterTitle = find.text('Attendance Roster', skipOffstage: false);
+    final total = find.text('1 Total', skipOffstage: false);
+    expect(rosterTitle, findsOneWidget);
+    expect(total, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(rosterTitle).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(total).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.text('Alice Smith', skipOffstage: false),
+          )
+          .didExceedMaxLines,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _ThrowingSessionRepository extends SessionRepository {
@@ -1954,7 +2059,8 @@ class _ThrowingSessionRepository extends SessionRepository {
     required DateTime sessionDate,
     required String actor,
     required List<SessionRecord> records,
-  }) async => throw UnimplementedError();
+  }) async =>
+      throw UnimplementedError();
 
   @override
   Future<void> deleteSession(String sessionId, {required String actor}) async {
