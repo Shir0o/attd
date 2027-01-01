@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.4](https://github.com/Shir0o/attd/compare/v1.25.3...v1.25.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ui:** avoid truncating session summary on compact screens ([#440](https://github.com/Shir0o/attd/issues/440)) ([3aac8a6](https://github.com/Shir0o/attd/commit/3aac8a6aee7830f88f9cf83666ab7f879bf2e474))
+
 ## [1.25.3](https://github.com/Shir0o/attd/compare/v1.25.2...v1.25.3) (2027-01-01)
 
 
