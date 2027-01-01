@@ -112,6 +112,17 @@ class GoogleSheetsSecretStore {
     await prefs.setBool(installMarkerKey, true);
   }
 
+  /// Runs the fresh-install cleanup on app startup so a secure copy kept by
+  /// iOS across uninstalls is removed as soon as the app is opened. Errors are
+  /// logged and never fail startup.
+  Future<void> ensureFreshInstallCleared() => _serialized(() async {
+        try {
+          await _ensureFreshInstallCleared(await _sharedPreferences());
+        } catch (e, st) {
+          _log.warning('Secure storage install cleanup failed', e, st);
+        }
+      });
+
   /// Returns the stored secret, or an empty string if none is stored.
   Future<GoogleSheetsSecretRead> read() => _serialized(() async {
         final prefs = await _sharedPreferences();

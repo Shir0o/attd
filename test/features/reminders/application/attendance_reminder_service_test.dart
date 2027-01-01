@@ -113,6 +113,51 @@ void main() {
       expect(reminderTime, DateTime(2026, 10, 25, 11, 0));
     });
 
+    test('scheduled reminder hides event title on the lock screen', () async {
+      await settingsController.setEnabled(true);
+
+      final event = Event(
+        id: 'e1',
+        title: 'Midweek Study',
+        time: const TimeOfDay(hour: 19, minute: 0),
+        frequency: 'One-time',
+        oneTimeDate: DateTime(2026, 10, 25),
+        createdAt: DateTime(2026, 1, 1),
+      );
+
+      when(() => mockEventRepo.fetchAllEvents()).thenAnswer((_) async => [event]);
+      when(() => mockSessionRepo.fetchAllSessions()).thenAnswer((_) async => []);
+      when(() => mockNotifications.zonedSchedule(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledDate: any(named: 'scheduledDate'),
+            notificationDetails: any(named: 'notificationDetails'),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            payload: any(named: 'payload'),
+          )).thenAnswer((_) async {});
+
+      final service = AttendanceReminderService(
+        notificationsPlugin: mockNotifications,
+        settingsController: settingsController,
+        eventRepository: mockEventRepo,
+        sessionRepository: mockSessionRepo,
+      );
+
+      await service.syncReminders(currentTime: DateTime(2026, 10, 25, 18, 0));
+
+      final details = verify(() => mockNotifications.zonedSchedule(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            scheduledDate: any(named: 'scheduledDate'),
+            notificationDetails: captureAny(named: 'notificationDetails'),
+            androidScheduleMode: any(named: 'androidScheduleMode'),
+            payload: any(named: 'payload'),
+          )).captured.single as NotificationDetails;
+      expect(details.android?.visibility, NotificationVisibility.private);
+    });
+
     test('syncReminders cancels all when settingsController is disabled', () async {
       final service = AttendanceReminderService(
         notificationsPlugin: mockNotifications,

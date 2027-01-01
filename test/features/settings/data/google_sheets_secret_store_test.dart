@@ -7,6 +7,7 @@ class _FakeSecureStorage extends Fake implements FlutterSecureStorage {
   final Map<String, String> data = {};
   bool failRead = false;
   bool failWrite = false;
+  bool failDelete = false;
   bool corruptWrite = false;
 
   @override
@@ -48,6 +49,7 @@ class _FakeSecureStorage extends Fake implements FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    if (failDelete) throw Exception('delete failed');
     data.remove(key);
   }
 }
@@ -140,5 +142,30 @@ void main() {
 
     expect(read.secret, '');
     expect(read.status, GoogleSheetsSecretStatus.lost);
+  });
+
+  test('ensureFreshInstallCleared removes a secure copy at startup', () async {
+    final secure = _FakeSecureStorage()..data[secureKey] = 'previous-install';
+    final store = GoogleSheetsSecretStore(secureStorage: secure);
+
+    await store.ensureFreshInstallCleared();
+
+    expect(secure.data.containsKey(secureKey), isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(GoogleSheetsSecretStore.installMarkerKey), isTrue);
+  });
+
+  test('ensureFreshInstallCleared does not throw on secure storage errors',
+      () async {
+    final secure = _FakeSecureStorage()
+      ..data[secureKey] = 'previous-install'
+      ..failDelete = true;
+    final store = GoogleSheetsSecretStore(secureStorage: secure);
+
+    await store.ensureFreshInstallCleared();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(GoogleSheetsSecretStore.installMarkerKey),
+        isNot(isTrue));
   });
 }

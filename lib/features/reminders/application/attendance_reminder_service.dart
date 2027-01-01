@@ -288,6 +288,7 @@ class AttendanceReminderService {
       channelDescription: notificationChannelDesc,
       importance: Importance.high,
       priority: Priority.high,
+      visibility: NotificationVisibility.private,
     );
     const darwinDetails = DarwinNotificationDetails();
     const details = NotificationDetails(

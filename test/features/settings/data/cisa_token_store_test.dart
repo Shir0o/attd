@@ -306,6 +306,30 @@ void main() {
       expect((await CisaTokenStore(secureStorage: secure).read()).token,
           'token');
     });
+
+    test('ensureFreshInstallCleared removes a secure copy at startup',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final secure = _FakeSecureStorage({secureKey: 'previous-install'});
+
+      await CisaTokenStore(secureStorage: secure).ensureFreshInstallCleared();
+
+      expect(secure.data, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(marker), isTrue);
+    });
+
+    test('ensureFreshInstallCleared does not throw on secure storage errors',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final secure = _FakeSecureStorage({secureKey: 'previous-install'})
+        ..failDelete = true;
+
+      await CisaTokenStore(secureStorage: secure).ensureFreshInstallCleared();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(marker), isNot(isTrue));
+    });
   });
 
   group('CisaTokenStore keystore reset', () {
