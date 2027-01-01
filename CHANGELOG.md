@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.3](https://github.com/Shir0o/attd/compare/v1.25.2...v1.25.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **privacy:** clear stale secrets on launch and hide reminder text ([#438](https://github.com/Shir0o/attd/issues/438)) ([5e234d3](https://github.com/Shir0o/attd/commit/5e234d3142adb4f6e02031f3ddd265efe5a5b956))
+
 ## [1.25.2](https://github.com/Shir0o/attd/compare/v1.25.1...v1.25.2) (2026-12-31)
 
 
