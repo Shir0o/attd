@@ -24,6 +24,8 @@ import 'features/settings/application/app_lock_controller.dart';
 import 'features/settings/application/theme_controller.dart';
 import 'features/settings/data/drive_service.dart';
 import 'features/settings/data/background_sync_service.dart';
+import 'features/settings/data/cisa_token_store.dart';
+import 'features/settings/data/google_sheets_secret_store.dart';
 import 'features/settings/data/local_backup_service.dart';
 
 import 'features/settings/presentation/app_lock_gate.dart';
@@ -66,6 +68,10 @@ Future<void> main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  // Clear secure copies left behind by an earlier install (iOS keeps Keychain
+  // items across uninstalls).
+  await CisaTokenStore().ensureFreshInstallCleared();
+  await GoogleSheetsSecretStore().ensureFreshInstallCleared();
   final crashReportingService = FirebaseCrashReportingService(prefs: prefs);
   // Apply the persisted consent state before installing global handlers so
   // collection stays off natively until the user opts in.
