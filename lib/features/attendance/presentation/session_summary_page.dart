@@ -56,6 +56,10 @@ class SessionSummaryPage extends StatefulWidget {
 }
 
 class _SessionSummaryPageState extends State<SessionSummaryPage> {
+  /// Minimum width, before text scaling, at which the roster header stays on
+  /// one line with the total count beside it.
+  static const double _inlineHeaderWidth = 300;
+
   late Session _currentSession;
   late AttendanceMarkingSession _markingSession;
   late bool _ownsMarkingSession;
@@ -341,8 +345,7 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
           label: 'Undo',
           // The theme's violet is hard to read on the dark snackbar.
           textColor: context.conv.bg,
-          onPressed: () =>
-              _markingSession.undoMatchGuest(match, actor: 'User'),
+          onPressed: () => _markingSession.undoMatchGuest(match, actor: 'User'),
         ),
       ),
     );
@@ -450,6 +453,111 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
     final roster = SessionRoster(_currentSession, _displayMembers);
     final allDisplayMembers = roster.sortedMembers;
 
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConvEyebrow(
+            'SAVED · ${DateFormat('MMM d, h:mm a').format(_currentSession.updatedAt)}',
+            color: colorScheme.primary,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _currentSession.title.trim(),
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            DateFormat('EEEE, MMMM d, yyyy')
+                .format(_currentSession.sessionDate),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (widget.showCheckOn &&
+              _currentEvent != null &&
+              widget.eventRepository != null &&
+              widget.attendanceRepository != null)
+            CheckOnSummaryLine(
+              event: _currentEvent!,
+              session: _currentSession,
+              members: _allMembers.isNotEmpty ? _allMembers : widget.members,
+              sessionRepository: widget.sessionRepository,
+              eventRepository: widget.eventRepository!,
+              attendanceRepository: widget.attendanceRepository!,
+              disableAnimations: widget.disableAnimations,
+            ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Nonlinear scaling: ask the scaler for the 14 px step.
+              final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final inline =
+                  constraints.maxWidth >= _inlineHeaderWidth * textScale;
+              final rosterTitle = Text(
+                'Attendance Roster',
+                style: TextStyle(
+                  color: colorScheme.onSurface,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: inline ? 1 : null,
+                overflow: inline ? TextOverflow.ellipsis : null,
+              );
+              final total = Text(
+                '${allDisplayMembers.length} Total',
+                style: TextStyle(
+                  color: colorScheme.onSurfaceVariant,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              );
+
+              if (inline) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(child: rosterTitle),
+                    const SizedBox(width: 8),
+                    total,
+                  ],
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  rosterTitle,
+                  const SizedBox(height: 4),
+                  total,
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    Widget buildRoster({required bool shrinkWrap}) => AttendanceRosterList(
+          session: _currentSession,
+          members: _displayMembers,
+          onToggle: _toggleAttendance,
+          onEdit: _editMemberName,
+          onRemove: _removeMemberFromSession,
+          // Someone else's (handed-off) event only records guests, and
+          // there is nobody to match to in an empty directory.
+          onMatchGuest:
+              _allMembers.isEmpty || (_currentEvent?.isHandedOff ?? false)
+                  ? null
+                  : _matchGuest,
+          shrinkWrap: shrinkWrap,
+          disableAnimations: widget.disableAnimations,
+        );
+
     final page = Scaffold(
       backgroundColor: colorScheme.surface,
       appBar: AppBar(
@@ -494,97 +602,35 @@ class _SessionSummaryPageState extends State<SessionSummaryPage> {
           ),
         ],
       ),
-      body: RepaintBoundary(
-        child: Column(
-          key: const ValueKey('content'),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final compact =
+              constraints.maxWidth - 32 < _inlineHeaderWidth * textScale;
+          if (!compact) {
+            return RepaintBoundary(
               child: Column(
+                key: const ValueKey('content'),
+                children: [
+                  header,
+                  Expanded(child: buildRoster(shrinkWrap: false)),
+                ],
+              ),
+            );
+          }
+          return RepaintBoundary(
+            child: SingleChildScrollView(
+              child: Column(
+                key: const ValueKey('content'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ConvEyebrow(
-                    'SAVED · ${DateFormat('MMM d, h:mm a').format(_currentSession.updatedAt)}',
-                    color: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _currentSession.title.trim(),
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    DateFormat('EEEE, MMMM d, yyyy')
-                        .format(_currentSession.sessionDate),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (widget.showCheckOn &&
-                      _currentEvent != null &&
-                      widget.eventRepository != null &&
-                      widget.attendanceRepository != null)
-                    CheckOnSummaryLine(
-                      event: _currentEvent!,
-                      session: _currentSession,
-                      members:
-                          _allMembers.isNotEmpty ? _allMembers : widget.members,
-                      sessionRepository: widget.sessionRepository,
-                      eventRepository: widget.eventRepository!,
-                      attendanceRepository: widget.attendanceRepository!,
-                      disableAnimations: widget.disableAnimations,
-                    ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Attendance Roster',
-                          style: TextStyle(
-                            color: colorScheme.onSurface,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${allDisplayMembers.length} Total',
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+                  header,
+                  buildRoster(shrinkWrap: true),
                 ],
               ),
             ),
-            Expanded(
-              child: AttendanceRosterList(
-                session: _currentSession,
-                members: _displayMembers,
-                onToggle: _toggleAttendance,
-                onEdit: _editMemberName,
-                onRemove: _removeMemberFromSession,
-                // Someone else's (handed-off) event only records guests, and
-                // there is nobody to match to in an empty directory.
-                onMatchGuest: _allMembers.isEmpty ||
-                        (_currentEvent?.isHandedOff ?? false)
-                    ? null
-                    : _matchGuest,
-                disableAnimations: widget.disableAnimations,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
     return PopScope(

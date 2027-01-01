@@ -26,6 +26,7 @@ class AttendanceRosterList extends StatefulWidget {
     this.onRemove,
     this.onMatchGuest,
     this.showSearch = true,
+    this.shrinkWrap = false,
     this.disableAnimations = false,
   });
 
@@ -39,6 +40,10 @@ class AttendanceRosterList extends StatefulWidget {
   /// Offered on visitors only: says which existing member a guest is.
   final void Function(Member member)? onMatchGuest;
   final bool showSearch;
+
+  /// When true, the roster shrink-wraps its rows instead of scrolling, for
+  /// placement inside a parent scroll view on compact / large-text layouts.
+  final bool shrinkWrap;
 
   /// When true, skips the 800ms skeleton frame and disables shimmer animation.
   /// Set by widget tests to keep `pumpAndSettle` from hanging on the
@@ -103,32 +108,42 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
     final c = context.conv;
     final roster = _buildRoster();
 
+    final searchField = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.showSearch) ...[
+            ConvSearchField(
+              fieldKey: const Key('rosterSearchField'),
+              controller: _searchController,
+              hintText: 'Search by name',
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+    final statusList = _buildStatusList(roster, c);
+
+    if (widget.shrinkWrap) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [searchField, statusList],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.showSearch) ...[
-                ConvSearchField(
-                  fieldKey: const Key('rosterSearchField'),
-                  controller: _searchController,
-                  hintText: 'Search by name',
-                  onChanged: (v) =>
-                      setState(() => _query = v.trim().toLowerCase()),
-                  onClear: () {
-                    _searchController.clear();
-                    setState(() => _query = '');
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
+        searchField,
         Expanded(
-          child: _buildStatusList(roster, c),
+          child: statusList,
         ),
       ],
     );
@@ -136,10 +151,25 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
 
   Widget _buildSkeleton(ConvocationColors c) {
     final disable = widget.disableAnimations;
+    final rows = ListView.separated(
+      padding: EdgeInsets.zero,
+      shrinkWrap: widget.shrinkWrap,
+      physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      primary: widget.shrinkWrap ? false : null,
+      itemCount: 6,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (_, __) => AppShimmer(
+        width: double.infinity,
+        height: 56,
+        borderRadius: AppRadii.compactR,
+        disableAnimations: disable,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: widget.shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
         children: [
           if (widget.showSearch) ...[
             AppShimmer(
@@ -150,19 +180,7 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
             ),
             const SizedBox(height: 12),
           ],
-          Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.zero,
-              itemCount: 6,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, __) => AppShimmer(
-                width: double.infinity,
-                height: 56,
-                borderRadius: AppRadii.compactR,
-                disableAnimations: disable,
-              ),
-            ),
-          ),
+          if (widget.shrinkWrap) rows else Expanded(child: rows),
         ],
       ),
     );
@@ -237,7 +255,10 @@ class _AttendanceRosterListState extends State<AttendanceRosterList> {
 
     return ListView.builder(
       key: const PageStorageKey('rosterStatusList'),
-      padding: const EdgeInsets.only(bottom: 80),
+      padding: EdgeInsets.only(bottom: widget.shrinkWrap ? 24 : 80),
+      shrinkWrap: widget.shrinkWrap,
+      physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      primary: widget.shrinkWrap ? false : null,
       itemCount: children.length,
       itemBuilder: (context, i) => children[i],
     );
@@ -267,6 +288,9 @@ class _MemberRow extends StatelessWidget {
     this.onMatchGuest,
   });
 
+  /// Minimum row width, before text scaling, that keeps the controls inline.
+  static const double _inlineRowWidth = 280;
+
   final Member member;
   final bool isPresent;
   final ValueChanged<bool> onToggle;
@@ -282,77 +306,115 @@ class _MemberRow extends StatelessWidget {
         ? Color.alphaBlend(c.present.withValues(alpha: 0.06), c.card)
         : c.card;
 
+    final avatar = ExcludeSemantics(
+      child: ConvAvatar(
+        letter: member.displayName.isNotEmpty
+            ? member.displayName[0].toUpperCase()
+            : '?',
+        tone: tone,
+        size: 36,
+      ),
+    );
+
+    Widget details({required bool allowWrap}) {
+      return MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              member.displayName,
+              style: AppTypography.geist(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: c.ink,
+              ),
+              maxLines: allowWrap ? null : 1,
+              overflow: allowWrap ? null : TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              member.isVisitor
+                  ? 'Visitor'
+                  : isPresent
+                      ? 'Marked present'
+                      : 'Marked absent',
+              style: AppTypography.geist(
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                color: isPresent
+                    ? c.present
+                    : (member.isVisitor ? c.ink3 : c.absentInk),
+              ),
+              maxLines: allowWrap ? null : 1,
+              overflow: allowWrap ? null : TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final toggle = ConvToggle(
+      key: ValueKey('memberToggle_${member.id}_${member.displayName}'),
+      value: isPresent,
+      onChanged: onToggle,
+    );
+    final moreActions = onEdit != null || onRemove != null
+        ? _MoreActionsButton(
+            member: member,
+            onEdit: onEdit,
+            onRemove: onRemove,
+            onMatchGuest: onMatchGuest,
+          )
+        : null;
+
     final tile = Container(
       decoration: BoxDecoration(
         color: bg,
         borderRadius: AppRadii.compactR,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        children: [
-          // The initial is decoration; the name below carries the meaning, so
-          // keep it out of the row's spoken label (and out of contrast audits).
-          ExcludeSemantics(
-            child: ConvAvatar(
-              letter: member.displayName.isNotEmpty
-                  ? member.displayName[0].toUpperCase()
-                  : '?',
-              tone: tone,
-              size: 36,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Nonlinear scaling: ask the scaler for the 14 px step.
+          final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          if (constraints.maxWidth >= _inlineRowWidth * textScale) {
+            return Row(
+              children: [
+                // The initial is decoration; the name below carries the
+                // meaning, so keep it out of the row's spoken label (and out
+                // of contrast audits).
+                avatar,
+                const SizedBox(width: 12),
+                Expanded(child: details(allowWrap: false)),
+                const SizedBox(width: 8),
+                toggle,
+                if (moreActions != null) moreActions,
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    member.displayName,
-                    style: AppTypography.geist(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: c.ink,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    member.isVisitor
-                        ? 'Visitor'
-                        : isPresent
-                            ? 'Marked present'
-                            : 'Marked absent',
-                    style: AppTypography.geist(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: isPresent
-                          ? c.present
-                          : (member.isVisitor ? c.ink3 : c.absentInk),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  avatar,
+                  const SizedBox(width: 12),
+                  Expanded(child: details(allowWrap: true)),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          ConvToggle(
-            key: ValueKey('memberToggle_${member.id}_${member.displayName}'),
-            value: isPresent,
-            onChanged: onToggle,
-          ),
-          if (onEdit != null || onRemove != null)
-            _MoreActionsButton(
-              member: member,
-              onEdit: onEdit,
-              onRemove: onRemove,
-              onMatchGuest: onMatchGuest,
-            ),
-        ],
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  toggle,
+                  if (moreActions != null) moreActions,
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
 

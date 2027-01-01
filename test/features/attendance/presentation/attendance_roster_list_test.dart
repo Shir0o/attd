@@ -6,6 +6,7 @@ import 'package:attendance_tracker/features/attendance/models/attendance_status.
 import 'package:attendance_tracker/features/attendance/models/member.dart';
 import 'package:attendance_tracker/features/attendance/presentation/attendance_roster_list.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef ToggleCall = ({String id, bool present});
@@ -406,5 +407,110 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('shrinkWrap skeleton and roster lay out inside a scroll view',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AttendanceRosterList(
+                session: sessionWith(members: [alice]),
+                members: [alice],
+                shrinkWrap: true,
+                onToggle: (_, __) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(AppShimmer), findsWidgets);
+
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Alice'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'row wraps name and keeps 48dp controls interactive at 320x568 @ 1.6x',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final aliceSmith = Member(id: 'a', displayName: 'Alice Smith');
+      final log = <ToggleCall>[];
+      final edited = <String>[];
+      final removed = <String>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AttendanceRosterList(
+              session: sessionWith(members: [aliceSmith]),
+              members: [aliceSmith],
+              disableAnimations: true,
+              onToggle: (m, p) async {
+                log.add((id: m.id, present: p));
+              },
+              onEdit: (m) => edited.add(m.id),
+              onRemove: (m) => removed.add(m.id),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final name = find.text('Alice Smith');
+      final status = find.text('Marked absent');
+      expect(name, findsOneWidget);
+      expect(status, findsOneWidget);
+      expect(
+        tester.renderObject<RenderParagraph>(name).didExceedMaxLines,
+        isFalse,
+      );
+      expect(
+        tester.renderObject<RenderParagraph>(status).didExceedMaxLines,
+        isFalse,
+      );
+
+      final toggle = find.byKey(const ValueKey('memberToggle_a_Alice Smith'));
+      final more = find.byTooltip('More actions for Alice Smith');
+      expect(toggle, findsOneWidget);
+      expect(more, findsOneWidget);
+
+      final toggleSize = tester.getSize(toggle);
+      final moreSize = tester.getSize(more);
+      expect(toggleSize.width, greaterThanOrEqualTo(48));
+      expect(toggleSize.height, greaterThanOrEqualTo(48));
+      expect(moreSize.width, greaterThanOrEqualTo(48));
+      expect(moreSize.height, greaterThanOrEqualTo(48));
+
+      // Controls sit on a second row beneath the name.
+      expect(
+        tester.getRect(toggle).top,
+        greaterThanOrEqualTo(tester.getRect(name).bottom),
+      );
+      expect(
+        tester.getRect(more).top,
+        greaterThanOrEqualTo(tester.getRect(name).bottom),
+      );
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(log, [(id: 'a', present: true)]);
+
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit name'));
+      await tester.pumpAndSettle();
+      expect(edited, ['a']);
+      expect(removed, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
